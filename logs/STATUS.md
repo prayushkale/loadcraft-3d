@@ -1,8 +1,8 @@
 # LoadCraft 3D — Live Build Status
 
-- **Updated:** 2026-12-11T06:51:45.851Z
-- **Active Wave:** Wave 5
-- **Tasks:** 19 done · 0 running · 1 failed (20 tracked)
+- **Updated:** 2026-12-11T07:18:49.050Z
+- **Active Wave:** Wave 6
+- **Tasks:** 20 done · 0 running · 1 failed (21 tracked)
 - **Live App Preview:** http://localhost:5173
 
 | Wave | Task | Status | Provider / Model | Effort | Duration | Tokens (In / Out) | Equiv USD | Last Activity |
@@ -27,10 +27,10 @@
 | W4 | `W4C-visual-qa-r2` | **DONE** | `agy/gemini-4-neon-high` | high | 247.6s | 1,40,338 / 21,084 | $0.6671 | Completed in 247.6s |
 | W4 | `W4D-fix` | **DONE** | `claude/opus` | high | 215.0s | 1,04,429 / 22,326 | $1.7679 | Completed in 215s |
 | W5 | `W5-commit` | **DONE** | `script/git-commit-0tok` | 0-token | 0.2s | 0 / 0 | $0.0000 | Committed 9e1752a: fix(web): fresh canvas per 3D controller (StrictMode/HMR context loss); docs: payments handoff |
+| W6 | `W6-commit` | **DONE** | `script/git-commit-0tok` | 0-token | 0.2s | 0 / 0 | $0.0000 | Committed a419007: chore(deploy): deploy to load.prayush.dev (Pages + Worker + D1), update handoff |
 
 ## Recent Orchestrator Events
 
-- [11:18:51] W3-commit (script/git-commit-0tok) -> done
 - [11:19:44] W4-agent37-final (agent37/agent37-linux-sandbox) -> done
 - [11:32:56] W4C-visual-qa (agy/gemini-4-neon-high) -> running
 - [11:38:20] W4C-visual-qa (agy/gemini-4-neon-high) -> done
@@ -40,3 +40,4 @@
 - [12:07:59] W4C-visual-qa-r2 (agy/gemini-4-neon-high) -> done
 - [12:08:13] W4-commit (script/git-commit-0tok) -> done
 - [12:21:45] W5-commit (script/git-commit-0tok) -> done
+- [12:32:34] W6-commit (script/git-commit-0tok) -> done

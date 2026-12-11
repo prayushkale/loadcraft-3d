@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "gray-on-color",
+        "value": "*",
+        "files": [
+          "apps/web/src/components/ui.tsx"
+        ],
+        "createdAt": "2026-12-11T07:02:49.021Z",
+        "reason": "orchestrator judgement, not user-confirmed: flagged line is the primary Button disabled state (zinc-400 on zinc-700, neutral not colored; disabled controls are intentionally dimmed); enabled state is cyan-950 on cyan-400"
+      }
+    ]
+  }
+}
