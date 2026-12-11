@@ -16,7 +16,9 @@ interface HoverChip {
 function describeInitError(err: unknown): string {
   const name = err instanceof Error ? err.name : '';
   if (err instanceof WebGLUnavailableError || name === 'WebGLUnavailableError' || /webgl/i.test(err instanceof Error ? err.message : String(err))) {
-    return 'Your browser or device has WebGL disabled or unavailable, so the 3D view cannot start.';
+    const cause = err instanceof Error && (err as Error & { cause?: unknown }).cause;
+    const detail = cause instanceof Error ? ` (${cause.message})` : '';
+    return `Your browser or device has WebGL disabled or unavailable, so the 3D view cannot start.${detail}`;
   }
   return 'The 3D engine failed to start on this device.';
 }
@@ -62,7 +64,7 @@ function useStudioShortcuts(setCameraPreset: ReturnType<typeof useStudio>['setCa
 }
 
 export function ViewportCanvas() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const hostRef = useRef<HTMLDivElement>(null);
   const controllerRef = useRef<ViewportController | null>(null);
   const { registerController, setViewportStatus, viewportStatus, setCameraPreset, cameraPreset } = useStudio();
   const { len, wt } = useUnits();
@@ -81,8 +83,16 @@ export function ViewportCanvas() {
 
   // Create the controller exactly once per mount; StrictMode's mount→unmount→mount disposes the first instance.
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
+    const host = hostRef.current;
+    if (!host) return;
+    // A fresh <canvas> per controller: dispose() force-loses the GL context, and a lost context can never be
+    // re-acquired on the same element (React StrictMode / HMR / Retry would otherwise remount onto a dead canvas).
+    const canvas = document.createElement('canvas');
+    canvas.className = 'block h-full w-full touch-none outline-none';
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', 'Interactive 3D load plan. Drag to orbit, scroll to zoom, click a cargo item to inspect it.');
+    canvas.tabIndex = -1;
+    host.appendChild(canvas);
     let controller: ViewportController | null = null;
     setViewportStatus('initializing');
     try {
@@ -112,6 +122,7 @@ export function ViewportCanvas() {
       if (controllerRef.current === controller) controllerRef.current = null;
       registerController(null);
       setHover(null);
+      canvas.remove();
     };
   }, [attempt, registerController, setViewportStatus]);
 
@@ -146,13 +157,7 @@ export function ViewportCanvas() {
 
   return (
     <div className="absolute inset-0" data-testid="viewport-canvas" data-viewport-status={viewportStatus}>
-      <canvas
-        ref={canvasRef}
-        className="block h-full w-full touch-none outline-none"
-        aria-label="Interactive 3D load plan. Drag to orbit, scroll to zoom, click a cargo item to inspect it."
-        role="img"
-        tabIndex={-1}
-      />
+      <div ref={hostRef} className="absolute inset-0" />
 
       {hover && viewportStatus === 'ready' ? (
         <div
