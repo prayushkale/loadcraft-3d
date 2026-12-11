@@ -7,3 +7,14 @@ $ vite --host 127.0.0.1 --port 5173 --strictPort --host 127.0.0.1 --port 5173
 11:04:03 AM [vite] (client) hmr update /src/App.tsx, /src/index.css
 11:04:05 AM [vite] (client) ✨ new dependencies optimized: lucide-react, lz-string, papaparse, read-excel-file/universal-single-thread, zustand, three, three/examples/jsm/controls/OrbitControls.js, jspdf, jspdf-autotable
 11:04:05 AM [vite] (client) ✨ optimized dependencies changed. reloading
+11:12:02 AM [vite] (client) hmr update /src/App.tsx, /src/index.css
+11:12:02 AM [vite] (client) page reload src/main.tsx
+11:12:02 AM [vite] (client) page reload index.html
+11:12:02 AM [vite] (client) page reload playwright.config.ts
+11:12:20 AM [vite] (client) page reload e2e/app.spec.ts
+11:13:17 AM [vite] (client) hmr update /src/App.tsx, /src/index.css
+11:13:17 AM [vite] (client) hmr update /src/pages/WarehouseViewerPage.tsx, /src/index.css
+11:13:17 AM [vite] (client) page reload e2e/app.spec.ts
+11:14:15 AM [vite] (client) hmr update /src/pages/WarehouseViewerPage.tsx, /src/index.css
+11:14:15 AM [vite] (client) hmr update /src/App.tsx, /src/index.css
+11:14:25 AM [vite] (client) hmr update /src/App.tsx, /src/index.css
