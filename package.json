@@ -1,0 +1,13 @@
+{
+  "name": "loadcraft-3d",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "pnpm@11.15.0",
+  "scripts": {
+    "typecheck": "pnpm -r run typecheck",
+    "test": "pnpm --filter @loadcraft/engine test && pnpm --filter @loadcraft/worker test",
+    "build": "pnpm --filter @loadcraft/engine build && pnpm --filter @loadcraft/web build && pnpm --filter @loadcraft/worker typecheck",
+    "dev": "pnpm --filter @loadcraft/web dev",
+    "test:e2e": "pnpm --filter @loadcraft/web test:e2e"
+  }
+}

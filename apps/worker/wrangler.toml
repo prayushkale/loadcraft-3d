@@ -1,0 +1,9 @@
+name = "loadcraft-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-11"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "loadcraft-db"
+# Replace the placeholder with the database ID when configuring deployment.
+database_id = "00000000-0000-0000-0000-000000000000"
