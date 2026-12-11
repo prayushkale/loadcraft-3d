@@ -71,7 +71,7 @@ export function StepPlayer() {
               <span className="lc-num shrink-0 font-semibold text-cyan-300">
                 Step {markerIdx + 1}/{markers.length}
               </span>
-              <span className="min-w-0 truncate text-zinc-200" data-testid="step-instruction" title={group.instructionText}>
+              <span className="min-w-0 line-clamp-2 break-words text-zinc-200" data-testid="step-instruction" title={group.instructionText}>
                 {group.instructionText}
               </span>
             </>

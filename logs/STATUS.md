@@ -1,8 +1,8 @@
 # LoadCraft 3D — Live Build Status
 
-- **Updated:** 2026-12-11T05:44:32.172Z
-- **Active Wave:** Wave 3
-- **Tasks:** 12 done · 0 running · 1 failed (13 tracked)
+- **Updated:** 2026-12-11T06:37:59.751Z
+- **Active Wave:** Wave 4
+- **Tasks:** 17 done · 0 running · 1 failed (18 tracked)
 - **Live App Preview:** http://localhost:5173
 
 | Wave | Task | Status | Provider / Model | Effort | Duration | Tokens (In / Out) | Equiv USD | Last Activity |
@@ -18,20 +18,25 @@
 | W2 | `W2A-T5-T6-T7` | **DONE** | `codex/gpt-6.2-astra` | high | 883.0s | 41,27,545 / 33,241 | $6.1477 | Completed in 883s |
 | W2 | `W2B-T10` | **DONE** | `agy/gemini-4-neon-xhigh` | xhigh | 817.3s | 3,05,090 / 1,05,540 | $2.3458 | Completed in 817.3s |
 | W2 | `W2C-T12` | **DONE** | `claude/opus` | medium | 1111.7s | 2,48,840 / 1,41,892 | $6.8819 | Completed in 1111.7s |
+| W3 | `W3-commit` | **DONE** | `script/git-commit-0tok` | 0-token | 0.2s | 0 / 0 | $0.0000 | Committed c4e5be6: feat(web): wire studio routes, mobile viewer, SEO pages and Playwright E2E suite |
 | W3 | `W3A-T12b-T13a-T14a` | **FAIL** | `codex/gpt-6.2-sol` | medium | 403.5s | 0 / 0 | $0.0000 | Failed (exit 1) |
 | W3 | `W3B-T13b` | **DONE** | `claude/haiku` | low | 111.1s | 85,519 / 25,627 | $0.0382 | Completed in 111.1s |
+| W4 | `W4-agent37-final` | **DONE** | `agent37/agent37-linux-sandbox` | remote-cpu | 43.3s | 0 / 0 | $0.0004 | Remote CI (pnpm typecheck && pnpm test && pnpm build) rc=0 in 43.3s |
+| W4 | `W4C-visual-qa` | **DONE** | `agy/gemini-4-neon-high` | high | 323.1s | 1,72,798 / 26,489 | $0.8293 | Completed in 323.1s |
+| W4 | `W4C-visual-qa-r2` | **DONE** | `agy/gemini-4-neon-high` | high | 247.6s | 1,40,338 / 21,084 | $0.6671 | Completed in 247.6s |
+| W4 | `W4D-fix` | **DONE** | `claude/opus` | high | 215.0s | 1,04,429 / 22,326 | $1.7679 | Completed in 215s |
 
 ## Recent Orchestrator Events
 
-- [10:58:45] W2B-T10 (agy/gemini-4-neon-xhigh) -> done
-- [10:59:51] W2A-T5-T6-T7 (codex/gpt-6.2-astra) -> done
-- [11:03:40] W2C-T12 (claude/opus) -> done
-- [11:05:31] W2-agent37-ci (agent37/agent37-linux-sandbox) -> failed
-- [11:07:09] W2-agent37-ci (agent37/agent37-linux-sandbox) -> done
-- [11:07:12] W2-commit (script/git-commit-0tok) -> done
-- [11:07:48] W3A-T12b-T13a-T14a (codex/gpt-6.2-sol) -> running
-- [11:07:48] W3B-T13b (claude/haiku) -> running
 - [11:09:39] W3B-T13b (claude/haiku) -> done
 - [11:14:32] W3A-T12b-T13a-T14a (codex/gpt-6.2-sol) -> failed
+- [11:18:51] W3-commit (script/git-commit-0tok) -> done
+- [11:19:44] W4-agent37-final (agent37/agent37-linux-sandbox) -> done
+- [11:32:56] W4C-visual-qa (agy/gemini-4-neon-high) -> running
+- [11:38:20] W4C-visual-qa (agy/gemini-4-neon-high) -> done
+- [11:38:47] W4D-fix (claude/opus) -> running
+- [11:42:22] W4D-fix (claude/opus) -> done
+- [12:03:52] W4C-visual-qa-r2 (agy/gemini-4-neon-high) -> running
+- [12:07:59] W4C-visual-qa-r2 (agy/gemini-4-neon-high) -> done
 
-- **Event (Wave 3):** W3A codex/gpt-6.2-sol hit provider usage limit (resets 3:14 PM) on its final summary turn AFTER completing work; deliverables verified by orchestrator (typecheck+build green). No fallback rerun needed. Wave 4 visual QA routed to agy.
+- **Event (Wave 4):** Fix pass (opus/high) resolved store getEnvVar prod-build bug + QA-001/002/003/005/006/007. Final: Agent37 CI exit 0 (77 engine + 30 worker tests, typecheck, build); Modal T4 GPU E2E 10/10; visual QA round 2 VERDICT PASS. Agent37 sandbox destroyed. Known minor follow-ups: QA-004 sprite softness on mobile, QA-008 PDF checkbox/text collision, QA-009 ruler/axle badge overlap, QA-010 duplicate pcs in PDF captions.

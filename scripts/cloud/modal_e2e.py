@@ -24,9 +24,11 @@ import modal
 APP_NAME = "loadcraft-3d-gpu-qa"
 app = modal.App(APP_NAME)
 
-LOCAL_ROOT = Path(__file__).resolve().parents[2]
+_parents = Path(__file__).resolve().parents
+LOCAL_ROOT = _parents[2] if len(_parents) > 2 else Path("/workspace")  # container re-import has no repo
 IGNORE_PATTERNS = [
     ".git",
+    "**/._*",
     "logs",
     "node_modules",
     "**/node_modules",
@@ -38,7 +40,7 @@ IGNORE_PATTERNS = [
 
 # Cached base image with Node 22, pnpm, and Playwright Chromium + Vulkan/EGL GPU libs
 base_image = (
-    modal.Image.from_registry("mcr.microsoft.com/playwright:v1.52.0-noble")
+    modal.Image.from_registry("mcr.microsoft.com/playwright:v1.52.0-noble", add_python="3.12")
     .run_commands(
         "npm install -g pnpm@11",
         "apt-get update && apt-get install -y --no-install-recommends libvulkan1 mesa-vulkan-drivers libegl1 libgl1 && rm -rf /var/lib/apt/lists/*",
@@ -103,8 +105,10 @@ def run_gpu_e2e_and_capture(cmd: str = "pnpm test:e2e") -> dict:
         art_dir = Path("/workspace") / rel_dir
         if art_dir.exists():
             for fp in art_dir.rglob("*"):
-                if fp.is_file() and fp.suffix.lower() in {".png", ".jpg", ".jpeg", ".pdf", ".webm", ".json"}:
-                    if fp.stat().st_size <= 15 * 1024 * 1024:
+                if "preview" in fp.relative_to(art_dir).parts:
+                    continue  # skip the built preview bundle Playwright serves
+                if fp.is_file() and fp.suffix.lower() in {".png", ".jpg", ".jpeg", ".pdf", ".json"}:
+                    if fp.stat().st_size <= 5 * 1024 * 1024 and sum(map(len, artifacts.values())) < 24 * 1024 * 1024:
                         rel_name = str(fp.relative_to(art_dir)).replace("/", "__")
                         artifacts[rel_name] = fp.read_bytes()
 

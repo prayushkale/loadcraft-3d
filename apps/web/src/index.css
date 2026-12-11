@@ -2,4 +2,36 @@
 
 :root {
   font-family: system-ui, sans-serif;
+  /* Every surface is dark: render native controls (checkboxes, scrollbars, selects) in dark mode. */
+  color-scheme: dark;
+}
+
+@layer components {
+  /* Dark-UI checkbox: dark surface + visible border when unchecked, cyan fill + check when checked. */
+  .lc-checkbox {
+    appearance: none;
+    display: inline-grid;
+    place-content: center;
+    margin: 0;
+    border: 1.5px solid var(--color-zinc-500);
+    border-radius: 0.25rem;
+    background-color: var(--color-zinc-900);
+    cursor: pointer;
+    transition: background-color 120ms ease, border-color 120ms ease;
+  }
+  .lc-checkbox:hover {
+    border-color: var(--color-zinc-300);
+  }
+  .lc-checkbox:checked {
+    border-color: var(--color-cyan-400);
+    background-color: var(--color-cyan-400);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2309090b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E");
+    background-size: 80% 80%;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+  .lc-checkbox:focus-visible {
+    outline: 2px solid var(--color-cyan-300);
+    outline-offset: 2px;
+  }
 }

@@ -140,16 +140,20 @@ export function createBadgeTexture(
   const estWidth = options.width ?? Math.max(128, Math.ceil(text.length * fontSize * 0.64 + paddingX * 2));
   const height = options.height ?? Math.max(64, Math.ceil(fontSize * 1.45 + paddingY * 2));
 
-  const pair = createCanvas2d(estWidth, height);
+  // Rasterise at 2× so labels stay crisp when magnified; draw in logical (1×) units via ctx.scale.
+  const pair = createCanvas2d(estWidth * BADGE_SUPERSAMPLE, height * BADGE_SUPERSAMPLE);
   if (!pair) return null;
   const { canvas, ctx } = pair;
+  ctx.scale(BADGE_SUPERSAMPLE, BADGE_SUPERSAMPLE);
+  const logicalW = estWidth;
+  const logicalH = height;
 
   const radius = Math.min(14, height * 0.22);
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.clearRect(0, 0, logicalW, logicalH);
 
   // Rounded badge body
   ctx.beginPath();
-  ctx.roundRect(3, 3, canvas.width - 6, canvas.height - 6, radius);
+  ctx.roundRect(3, 3, logicalW - 6, logicalH - 6, radius);
   ctx.fillStyle = options.background;
   ctx.fill();
 
@@ -161,20 +165,59 @@ export function createBadgeTexture(
 
   if (options.accentColor) {
     ctx.fillStyle = options.accentColor;
-    ctx.fillRect(6, 10, 8, canvas.height - 20);
+    ctx.fillRect(6, 10, 8, logicalH - 20);
   }
 
   ctx.fillStyle = options.textColor;
   ctx.font = `${weight} ${fontSize}px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(text, canvas.width * 0.5 + (options.accentColor ? 4 : 0), canvas.height * 0.52);
+  ctx.fillText(text, logicalW * 0.5 + (options.accentColor ? 4 : 0), logicalH * 0.52);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
+  // three.js clamps anisotropy to the renderer's getMaxAnisotropy() at upload time.
+  texture.anisotropy = 8;
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
   texture.needsUpdate = true;
   return texture;
+}
+
+const BADGE_SUPERSAMPLE = 2;
+/** Minimum on-screen label height (CSS px) so badges never collapse into smudges on small canvases. */
+const MIN_LABEL_SCREEN_PX = 15;
+
+const _labelWorldPos = new THREE.Vector3();
+const _labelViewport = new THREE.Vector2();
+
+/**
+ * Perspective sprites shrink with distance; on small (mobile) canvases that makes them unreadable.
+ * Before each draw, grow the sprite just enough to keep it >= MIN_LABEL_SCREEN_PX tall, otherwise
+ * restore its authored world size. Sprites read scale from matrixWorld, so it is refreshed here.
+ */
+function enforceMinScreenHeight(sprite: THREE.Sprite, worldHeightM: number, aspect: number): void {
+  sprite.onBeforeRender = (renderer, _scene, camera) => {
+    if (!(camera instanceof THREE.PerspectiveCamera)) return;
+    renderer.getSize(_labelViewport);
+    _labelWorldPos.setFromMatrixPosition(sprite.matrixWorld);
+    const dist = _labelWorldPos.distanceTo(camera.position);
+    if (!(dist > 0) || _labelViewport.y <= 0) return;
+    const pxPerMetre =
+      (_labelViewport.y * camera.zoom) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * dist);
+    const screenPx = worldHeightM * pxPerMetre;
+    const factor = screenPx > 0 && screenPx < MIN_LABEL_SCREEN_PX ? MIN_LABEL_SCREEN_PX / screenPx : 1;
+    const h = worldHeightM * factor;
+    if (Math.abs(sprite.scale.y - h) < 1e-6) return;
+    sprite.scale.set(h * aspect, h, 1);
+    sprite.updateMatrix();
+    if (sprite.parent) {
+      sprite.matrixWorld.multiplyMatrices(sprite.parent.matrixWorld, sprite.matrix);
+    } else {
+      sprite.matrixWorld.copy(sprite.matrix);
+    }
+  };
 }
 
 export function createLabelSprite(
@@ -196,6 +239,7 @@ export function createLabelSprite(
   });
   const sprite = new THREE.Sprite(material);
   sprite.scale.set(worldHeightM * aspect, worldHeightM, 1);
+  enforceMinScreenHeight(sprite, worldHeightM, aspect);
   return sprite;
 }
 

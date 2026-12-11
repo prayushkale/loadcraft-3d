@@ -58,6 +58,9 @@ export class WebGLUnavailableError extends Error {
 const DEFAULT_FOV_DEG = 40;
 const SNAPSHOT_WIDTH = 1200;
 const SNAPSHOT_HEIGHT = 750;
+// The white blueprint background is opaque, so lossy JPEG is safe and ~35× smaller than PNG in the PDF.
+const SNAPSHOT_MIME = 'image/jpeg';
+const SNAPSHOT_JPEG_QUALITY = 0.85;
 const CAMERA_TWEEN_SEC = 0.35;
 const CLICK_DRAG_THRESHOLD_PX = 5;
 
@@ -496,7 +499,7 @@ export class ViewportController {
 
   /**
    * Temporarily switches to a crisp white blueprint studio at 1200×750, renders high-resolution
-   * Isometric, Side elevation, Top plan, and up to 6 progressive loading step PNG data URLs,
+   * Isometric, Side elevation, Top plan, and up to 6 progressive loading step JPEG data URLs,
    * and restores the exact live camera pose, background, size, and step visibility immediately.
    */
   captureReportSnapshots(containerLoad: ContainerLoadResult): ReportSnapshotBundle {
@@ -569,7 +572,7 @@ export class ViewportController {
         this.camera.updateMatrixWorld(true);
         this.renderer.shadowMap.needsUpdate = true;
         this.renderer.render(this.scene, this.camera);
-        return this.canvas.toDataURL('image/png');
+        return this.canvas.toDataURL(SNAPSHOT_MIME, SNAPSHOT_JPEG_QUALITY);
       };
 
       const iso = capturePose('iso', 38);
@@ -601,7 +604,7 @@ export class ViewportController {
           stepSnapshots.push({
             stepLabel: ms.stepLabel,
             placedCount: ms.placedCount,
-            dataUrl: this.canvas.toDataURL('image/png'),
+            dataUrl: this.canvas.toDataURL(SNAPSHOT_MIME, SNAPSHOT_JPEG_QUALITY),
           });
         }
       }

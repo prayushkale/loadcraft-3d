@@ -160,10 +160,10 @@ export interface PlannerActions {
 export type PlannerStore = PlannerState & PlannerActions;
 
 function getEnvVar(name: string): string {
-  const meta = import.meta as ImportMeta & {
-    env?: Record<string, string | boolean | undefined>;
-  };
-  const val = meta.env?.[name];
+  // Must be the literal `import.meta.env` so Vite statically replaces it in production builds.
+  // `?? {}` keeps Node-run checks (no Vite env) from throwing.
+  const env = (import.meta.env ?? {}) as unknown as Record<string, string | boolean | undefined>;
+  const val = env[name];
   return typeof val === 'string' ? val : val === true ? 'true' : '';
 }
 

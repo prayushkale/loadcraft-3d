@@ -545,7 +545,10 @@ export function buildContainerGroup(
         Math.max(0.2, Math.min(0.28, W * 0.11)),
       );
       if (chimneyLabel) {
-        chimneyLabel.position.set(L * 0.5, clearY + 0.04, W + 0.3);
+        // Keep the badge off the CoG plumb line: park it toward whichever end is farther from the CoG.
+        const cogXm = cog && Number.isFinite(cog.xMm) ? cog.xMm * MM_TO_M : L * 0.5;
+        const chimneyX = cogXm <= L * 0.5 ? L * 0.8 : L * 0.2;
+        chimneyLabel.position.set(chimneyX, clearY + 0.04, W + 0.3);
         group.add(chimneyLabel);
       }
     }

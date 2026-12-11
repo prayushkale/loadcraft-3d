@@ -79,6 +79,12 @@ function isValidImageDataUrl(dataUrl: string | undefined): dataUrl is string {
   );
 }
 
+/** Snapshots are captured at 1200×750 (1.6:1); frames add a caption bar + padding around them. */
+const SNAPSHOT_ASPECT = 1.6;
+function snapshotFrameHeightForWidth(frameW: number): number {
+  return (frameW - 3.6) / SNAPSHOT_ASPECT + 8.4;
+}
+
 function detectImageFormat(dataUrl: string): 'PNG' | 'JPEG' | 'WEBP' {
   if (/^data:image\/(jpeg|jpg)/i.test(dataUrl)) return 'JPEG';
   if (/^data:image\/webp/i.test(dataUrl)) return 'WEBP';
@@ -148,6 +154,8 @@ function drawPageHeader(
         headerY + 3.1,
         10.8,
         10.8,
+        undefined,
+        'FAST',
       );
       textStartX = MARGIN_X + 18;
     } catch {
@@ -253,6 +261,10 @@ function drawSnapshotFrame(
   const innerW = w - 3.6;
   const innerH = h - 8.4;
 
+  // White well matches the white blueprint snapshot background, so any letterbox is invisible.
+  doc.setFillColor(...WHITE);
+  doc.rect(innerX, innerY, innerW, innerH, 'F');
+
   let rendered = false;
   if (isValidImageDataUrl(dataUrl)) {
     try {
@@ -269,7 +281,7 @@ function drawSnapshotFrame(
       const drawX = innerX + (innerW - drawW) / 2;
       const drawY = innerY + (innerH - drawH) / 2;
 
-      doc.addImage(dataUrl, detectImageFormat(dataUrl), drawX, drawY, drawW, drawH);
+      doc.addImage(dataUrl, detectImageFormat(dataUrl), drawX, drawY, drawW, drawH, undefined, 'FAST');
       rendered = true;
     } catch {
       rendered = false;
@@ -455,13 +467,35 @@ function drawFreeWatermark(doc: jsPDF): void {
   }
   doc.setTextColor(185, 28, 28);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(17);
-  doc.text(
-    'LOADCRAFT 3D FREE PREVIEW — UPGRADE FOR FULL STEP-BY-STEP PLAN',
-    PAGE_W / 2 + 4,
-    PAGE_H / 2 + 28,
-    { align: 'center', angle: 34 },
-  );
+
+  const text = 'LOADCRAFT 3D FREE PREVIEW — UPGRADE FOR FULL STEP-BY-STEP PLAN';
+  const angleDeg = 34;
+  const rad = (angleDeg * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  const maxSpanX = PAGE_W - 2 * MARGIN_X;
+  const maxSpanY = PAGE_H - 2 * MARGIN_X;
+
+  // Shrink until the rotated bounding box (text run + glyph height) fits inside the page margins.
+  let fontSize = 17;
+  let textW = 0;
+  let textH = 0;
+  for (; fontSize > 6; fontSize -= 0.5) {
+    doc.setFontSize(fontSize);
+    textW = doc.getTextWidth(text);
+    textH = (fontSize * 25.4) / 72;
+    if (textW * cos + textH * sin <= maxSpanX && textW * sin + textH * cos <= maxSpanY) break;
+  }
+  doc.setFontSize(fontSize);
+
+  // jsPDF's `align: 'center'` offsets before rotating, so compute the rotated start point manually:
+  // walk half the run back along the text direction (+x, -y in page coords) from the page centre,
+  // then drop half a glyph height perpendicular so the run is optically centred on the baseline.
+  const cx = PAGE_W / 2;
+  const cy = PAGE_H / 2;
+  const startX = cx - (textW / 2) * cos + (textH / 2) * 0.7 * sin;
+  const startY = cy + (textW / 2) * sin + (textH / 2) * 0.7 * cos;
+  doc.text(text, startX, startY, { angle: angleDeg });
   doc.restoreGraphicsState();
 }
 
@@ -636,8 +670,9 @@ function renderSummaryPageOne(
   );
 
   // 3D Multi-Angle Blueprint Views
+  // Frames are sized from the 1.6:1 snapshot aspect so the renders fill their cards.
   const isoY = 61.2;
-  const isoH = 61;
+  const isoH = 92;
   drawSnapshotFrame(
     doc,
     MARGIN_X,
@@ -649,8 +684,8 @@ function renderSummaryPageOne(
   );
 
   const subViewY = isoY + isoH + 2.8;
-  const subViewH = 47;
   const subViewW = (CONTENT_W - 3.2) / 2;
+  const subViewH = snapshotFrameHeightForWidth(subViewW);
 
   drawSnapshotFrame(
     doc,
@@ -1163,7 +1198,7 @@ function renderStepByStepPages(
       const cols = 3;
       const gap = 3.1;
       const thumbW = (CONTENT_W - gap * (cols - 1)) / cols;
-      const thumbH = 34;
+      const thumbH = snapshotFrameHeightForWidth(thumbW);
 
       for (let m = 0; m < milestones.length; m++) {
         const snap = milestones[m]!;
@@ -1285,7 +1320,8 @@ function renderStepByStepPages(
 }
 
 export function generateWarehousePdf(args: PdfExportArgs): Uint8Array {
-  // Uncompressed stream keeps generation instant, text searchable, and guarantees > 15 KB with snapshots
+  // Page content streams stay uncompressed so text remains greppable in the raw bytes (E2E asserts on
+  // the watermark string); image weight is handled by JPEG snapshots + per-image 'FAST' Flate for PNGs.
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',

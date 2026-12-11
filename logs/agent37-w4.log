@@ -1,0 +1,75 @@
+[agent37] Reusing warm sandbox e39675sq9w
+[agent37] Syncing workspace to sandbox e39675sq9w...
+[agent37] Executing remotely: pnpm typecheck && pnpm test && pnpm build
+Scope: all 4 workspace projects
+Already up to date
+Done in 434ms using pnpm v11.15.0
+Scope: 3 of 4 workspace projects
+apps/worker typecheck$ tsc --noEmit
+packages/engine typecheck$ tsc --noEmit
+apps/worker typecheck: Done
+packages/engine typecheck: Done
+apps/web typecheck$ tsc --noEmit
+apps/web typecheck: Done
+
+ RUN  v3.2.7 /home/node/workspace/packages/engine
+
+stdout | src/__tests__/stress.test.ts > 1,000-item mixed manifest solves within 2000 ms
+1,000 items: 750.6 ms, 1000 placed
+
+ ✓ src/__tests__/stress.test.ts (8 tests) 1150ms
+   ✓ verifies demo 'bridgestone-tyres-32mxl'  301ms
+   ✓ 1,000-item mixed manifest solves within 2000 ms  752ms
+ ✓ src/__tests__/packer.test.ts (6 tests) 380ms
+   ✓ a dense frontier of narrow gaps cannot hide the empty rear bay  361ms
+ ✓ src/__tests__/advisor.test.ts (5 tests) 117ms
+ ✓ src/__tests__/tyreSolver.test.ts (4 tests) 83ms
+ ✓ src/__tests__/palletizer.test.ts (3 tests) 19ms
+ ✓ src/__tests__/physics.test.ts (31 tests) 10ms
+ ✓ src/__tests__/catalog.test.ts (2 tests) 7ms
+ ✓ src/__tests__/axle.test.ts (15 tests) 5ms
+ ✓ src/__tests__/units.test.ts (3 tests) 3ms
+
+ Test Files  9 passed (9)
+      Tests  77 passed (77)
+   Start at  06:15:00
+   Duration  4.71s (transform 238ms, setup 0ms, collect 548ms, tests 1.77s, environment 2ms, prepare 762ms)
+
+
+ RUN  v3.2.7 /home/node/workspace/apps/worker
+
+ ✓ src/__tests__/worker.test.ts (30 tests) 92ms
+
+ Test Files  1 passed (1)
+      Tests  30 passed (30)
+   Start at  06:15:06
+   Duration  575ms (transform 124ms, setup 0ms, collect 188ms, tests 92ms, environment 0ms, prepare 101ms)
+
+vite v6.4.6 building for production...
+transforming...
+✓ 2586 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                              0.65 kB │ gzip:   0.39 kB
+dist/assets/solver.worker-B9EqFZGS.js       35.07 kB
+dist/assets/index-Bw92fCL4.css              44.39 kB │ gzip:   9.05 kB
+dist/assets/purify.es-C5sFdLyp.js           32.02 kB │ gzip:  12.43 kB
+dist/assets/index.es-CGfMmEb4.js           159.74 kB │ gzip:  53.54 kB
+dist/assets/html2canvas.esm-QH1iLAAe.js    202.38 kB │ gzip:  48.04 kB
+dist/assets/index-Bdhie2ib.js            1,661.58 kB │ gzip: 489.18 kB
+✓ built in 6.13s
+
+$ pnpm -r run typecheck
+$ pnpm --filter @loadcraft/engine test && pnpm --filter @loadcraft/worker test
+$ vitest run
+$ vitest run
+$ pnpm --filter @loadcraft/engine build && pnpm --filter @loadcraft/web build && pnpm --filter @loadcraft/worker typecheck
+$ tsc --noEmit
+$ vite build
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+$ tsc --noEmit
+
