@@ -5,9 +5,9 @@ compatibility_date = "2026-12-11"
 [vars]
 # Comma-separated list of allowed browser origins (set to the production Pages origin).
 # Unset or "*" allows any origin; http(s)://localhost and 127.0.0.1 are always allowed for dev.
-ALLOWED_ORIGINS = "https://loadcraft3d.pages.dev"
+ALLOWED_ORIGINS = "https://load.prayush.dev,https://loadcraft-3d.pages.dev"
 # Public web app origin: used for checkout return_url (<APP_URL>/?checkout=success&sid=...) and /view/:slug share links.
-APP_URL = "https://loadcraft3d.pages.dev"
+APP_URL = "https://load.prayush.dev"
 # "test" → test.dodopayments.com, anything else → live.dodopayments.com
 DODO_ENV = "test"
 # Dodo product ids, one per tier (create the products in the Dodo dashboard; ids are not secret).
@@ -27,6 +27,6 @@ DODO_PRODUCT_PRO_ANNUAL = ""
 binding = "DB"
 database_name = "loadcraft-db"
 # Replace the placeholder with the database ID (`wrangler d1 create loadcraft-db`) when configuring deployment.
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "3223fb12-46e1-4254-bb28-bd9450a0d930"
 migrations_dir = "migrations"
 # Apply schema: wrangler d1 migrations apply loadcraft-db [--local|--remote]

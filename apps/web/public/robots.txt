@@ -1,5 +1,5 @@
-# Placeholder host: replace https://loadcraft3d.example with the production origin at deploy.
+# Placeholder host: replace https://load.prayush.dev with the production origin at deploy.
 User-agent: *
 Allow: /
 
-Sitemap: https://loadcraft3d.example/sitemap.xml
+Sitemap: https://load.prayush.dev/sitemap.xml

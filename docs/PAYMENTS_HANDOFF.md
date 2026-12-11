@@ -8,6 +8,14 @@ Self-contained brief for a **separate future session** that sets up deployment +
 - Cloudflare MCP (`mcp__plugin_cloudflare_cloudflare__*`) is also available to Claude sessions for inspecting deployed resources; use Wrangler for deploys.
 - Local dev: `pnpm --filter @loadcraft/web dev` (Vite, :5173). Worker unit tests: `pnpm --filter @loadcraft/worker test` (30 tests, in-memory D1 mock).
 
+## 0b. DEPLOYED STATE (2026-12-11) — steps 1, 2, 5 and 7 of §3 are DONE
+- Web: https://load.prayush.dev (Pages project `loadcraft-3d`, also https://loadcraft-3d.pages.dev). DNS: proxied CNAME `load` -> `loadcraft-3d.pages.dev` in the prayush.dev zone.
+- Worker: https://loadcraft-api.prayushkale.workers.dev (name `loadcraft-api`). D1 `loadcraft-db` id `3223fb12-46e1-4254-bb28-bd9450a0d930` (migration 0001 applied remotely). `LICENSE_SIGNING_SECRET` is set (random, never printed).
+- Web build was made with `VITE_API_BASE_URL=https://loadcraft-api.prayushkale.workers.dev VITE_ENABLE_TEST_UNLOCK=false`. Redeploy recipe: build with those env vars, then `cd apps/web && ../worker/node_modules/.bin/wrangler pages deploy dist --project-name loadcraft-3d --branch main --commit-dirty=true`.
+- GOTCHA: wrangler 4.164 `pages project create` hijacks into Workers auto-config; the Pages project was created via the Cloudflare API instead. Don't re-run it.
+- GOTCHA: `wrangler.toml [vars]` declares empty `DODO_PRODUCT_DAY_PASS/PRO_MONTHLY/PRO_ANNUAL`. When you set these as secrets, delete the empty vars first (a var and a secret with the same name conflict).
+- Still TODO (all payments): Dodo/Razorpay secrets + products + webhooks (§3 steps 4 and 6), then §4 acceptance test. `/api/checkout` currently returns a clean 503 `checkout_not_configured`.
+
 ## 1. What is already built (`apps/worker`, Hono + D1, Web Crypto only)
 | Endpoint | Behavior |
 |---|---|

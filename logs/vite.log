@@ -49,3 +49,5 @@ $ vite --host 127.0.0.1 --port 5173 --strictPort --host 127.0.0.1 --port 5173
 11:41:44 AM [vite] (client) hmr invalidate /src/components/StepPlayer.tsx Could not Fast Refresh ("useStepMarkers" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
 11:41:44 AM [vite] (client) hmr update /src/index.css, /src/components/StudioLayout.tsx, /src/components/TelemetryRail.tsx
 12:20:43 PM [vite] (client) hmr update /src/components/ViewportCanvas.tsx, /src/index.css
+12:26:03 PM [vite] (client) page reload public/robots.txt
+12:26:03 PM [vite] (client) page reload public/sitemap.xml

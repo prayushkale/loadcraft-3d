@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Placeholder host: replace https://loadcraft3d.example with the production origin at deploy. -->
+<!-- Placeholder host: replace https://load.prayush.dev with the production origin at deploy. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://loadcraft3d.example/</loc></url>
-  <url><loc>https://loadcraft3d.example/pricing</loc></url>
-  <url><loc>https://loadcraft3d.example/containers/20ft-container-load-calculator</loc></url>
-  <url><loc>https://loadcraft3d.example/containers/40ft-hc-container-load-calculator</loc></url>
-  <url><loc>https://loadcraft3d.example/trucks/32ft-sxl-mxl-load-calculator</loc></url>
-  <url><loc>https://loadcraft3d.example/tyre-truck-loading-calculator</loc></url>
+  <url><loc>https://load.prayush.dev/</loc></url>
+  <url><loc>https://load.prayush.dev/pricing</loc></url>
+  <url><loc>https://load.prayush.dev/containers/20ft-container-load-calculator</loc></url>
+  <url><loc>https://load.prayush.dev/containers/40ft-hc-container-load-calculator</loc></url>
+  <url><loc>https://load.prayush.dev/trucks/32ft-sxl-mxl-load-calculator</loc></url>
+  <url><loc>https://load.prayush.dev/tyre-truck-loading-calculator</loc></url>
 </urlset>
