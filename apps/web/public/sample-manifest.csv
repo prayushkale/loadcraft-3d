@@ -1,0 +1,13 @@
+sku,name,shape,length,width,height,weight,qty,orientation,stackable,fragile,max_load,stop
+PLT-AUTO-01,Automotive Gearbox Pallet,pallet,1200,1000,1150,420,4,upright_no_rotate,true,false,480,2
+PLT-TEXT-02,Export Cotton Fabric Bale Pallet,pallet,1200,800,1050,290,6,upright,true,false,350,2
+DRM-LUBE-200,200L Industrial Lubricant Drum,cylinder,585,585,880,195,8,upright,true,false,220,2
+CTN-FAST-04,M12 Steel Fastener Master Carton,box,500,400,320,24,36,upright,true,false,120,2
+CTN-ELEC-05,Industrial Inverter Control Unit,box,600,450,400,16.5,28,upright,true,false,80,2
+CTN-HOME-06,Molded Kitchen & Housewares Carton,box,600,500,480,9.5,40,any,true,false,60,1
+CTN-SHOE-07,Export Athletic Footwear Carton,box,580,420,350,11,32,upright,true,false,75,1
+CTN-PHRM-08,OTC Healthcare Blister Pack Carton,box,480,380,300,8.2,24,upright,true,false,50,1
+TYRE-PCR-16,205/55R16 Touring Passenger Tyre,tyre,632,632,205,9.8,24,any,true,false,150,1
+TYRE-SUV-18,235/60R18 All-Terrain SUV Tyre,tyre,739,739,235,14.6,16,any,true,false,180,1
+CTN-GLAS-11,Tempered Borosilicate Glassware Set,box,550,450,420,13.5,10,upright_no_rotate,false,true,0,1
+CTN-DISP-12,LED Retail POS Display Monitor,box,750,240,520,12,8,upright_no_rotate,false,true,0,1

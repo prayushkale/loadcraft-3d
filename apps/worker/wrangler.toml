@@ -2,8 +2,31 @@ name = "loadcraft-api"
 main = "src/index.ts"
 compatibility_date = "2026-12-11"
 
+[vars]
+# Comma-separated list of allowed browser origins (set to the production Pages origin).
+# Unset or "*" allows any origin; http(s)://localhost and 127.0.0.1 are always allowed for dev.
+ALLOWED_ORIGINS = "https://loadcraft3d.pages.dev"
+# Public web app origin: used for checkout return_url (<APP_URL>/?checkout=success&sid=...) and /view/:slug share links.
+APP_URL = "https://loadcraft3d.pages.dev"
+# "test" → test.dodopayments.com, anything else → live.dodopayments.com
+DODO_ENV = "test"
+# Dodo product ids, one per tier (create the products in the Dodo dashboard; ids are not secret).
+DODO_PRODUCT_DAY_PASS = ""
+DODO_PRODUCT_PRO_MONTHLY = ""
+DODO_PRODUCT_PRO_ANNUAL = ""
+
+# Secrets — NEVER commit. Set with `wrangler secret put <NAME>` (local dev: apps/worker/.dev.vars):
+#   LICENSE_SIGNING_SECRET    random 32+ byte string; signs entitlement tokens
+#   DODO_API_KEY              Dodo Payments API key
+#   DODO_WEBHOOK_SECRET       Dodo webhook signing secret (whsec_...)
+#   RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET   Razorpay API keys (Payment Links)
+#   RAZORPAY_WEBHOOK_SECRET   secret configured on the Razorpay webhook (event: payment_link.paid)
+#   RESEND_API_KEY            optional: emails the license key after purchase (RESEND_FROM var overrides sender)
+
 [[d1_databases]]
 binding = "DB"
 database_name = "loadcraft-db"
-# Replace the placeholder with the database ID when configuring deployment.
+# Replace the placeholder with the database ID (`wrangler d1 create loadcraft-db`) when configuring deployment.
 database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+# Apply schema: wrangler d1 migrations apply loadcraft-db [--local|--remote]
