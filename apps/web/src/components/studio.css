@@ -1,0 +1,102 @@
+/* LoadCraft 3D studio chrome — global bits that are awkward as utility classes. */
+
+.lc-studio {
+  color-scheme: dark;
+  font-feature-settings: 'cv11', 'ss01';
+  -webkit-font-smoothing: antialiased;
+}
+
+.lc-num {
+  font-family: ui-monospace, 'SFMono-Regular', 'JetBrains Mono', Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums slashed-zero;
+  letter-spacing: -0.01em;
+}
+
+.lc-studio :focus-visible {
+  outline: 2px solid #22d3ee;
+  outline-offset: 1px;
+}
+
+.lc-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #3f3f46 transparent;
+}
+.lc-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.lc-scroll::-webkit-scrollbar-thumb {
+  background: #3f3f46;
+  border-radius: 0;
+}
+
+/* Range slider: thin rail, square thumb */
+.lc-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 18px;
+  background: transparent;
+  cursor: pointer;
+}
+.lc-range::-webkit-slider-runnable-track {
+  height: 3px;
+  background: linear-gradient(
+    to right,
+    #22d3ee 0%,
+    #22d3ee var(--lc-fill, 0%),
+    #3f3f46 var(--lc-fill, 0%),
+    #3f3f46 100%
+  );
+}
+.lc-range::-moz-range-track {
+  height: 3px;
+  background: #3f3f46;
+}
+.lc-range::-moz-range-progress {
+  height: 3px;
+  background: #22d3ee;
+}
+.lc-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -4.5px;
+  background: #ecfeff;
+  border: 2px solid #0e7490;
+}
+.lc-range::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border-radius: 0;
+  background: #ecfeff;
+  border: 2px solid #0e7490;
+}
+
+/* Blueprint grid behind empty / fallback viewport states */
+.lc-blueprint {
+  background-color: #0b1220;
+  background-image:
+    linear-gradient(rgba(34, 211, 238, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(34, 211, 238, 0.06) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+@keyframes lc-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.lc-pop {
+  animation: lc-fade-in 140ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lc-pop {
+    animation: none;
+  }
+}

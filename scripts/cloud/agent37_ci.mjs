@@ -121,6 +121,8 @@ function createWorkspaceTarBase64() {
         '-czf',
         tmpTar,
         '--exclude=.git',
+        '--exclude=._*',
+        '--exclude=.DS_Store',
         '--exclude=node_modules',
         '--exclude=*/node_modules',
         '--exclude=*/*/node_modules',
@@ -130,7 +132,7 @@ function createWorkspaceTarBase64() {
         '--exclude=*/*/dist',
         '.',
       ],
-      { cwd: ROOT }
+      { cwd: ROOT, env: { ...process.env, COPYFILE_DISABLE: '1' } }
     );
     return fs.readFileSync(tmpTar).toString('base64');
   } finally {
@@ -141,7 +143,7 @@ function createWorkspaceTarBase64() {
 async function syncWorkspace(apiKey, instanceId) {
   const b64 = createWorkspaceTarBase64();
   const chunkSize = 180_000;
-  await sandboxExec(apiKey, instanceId, 'mkdir -p /tmp/lc-sync /workspace && rm -f /tmp/lc-sync/ws.b64');
+  await sandboxExec(apiKey, instanceId, 'mkdir -p /tmp/lc-sync "$HOME/workspace" && rm -f /tmp/lc-sync/ws.b64');
   for (let offset = 0; offset < b64.length; offset += chunkSize) {
     const chunk = b64.slice(offset, offset + chunkSize);
     await sandboxExec(apiKey, instanceId, `printf '%s' '${chunk}' >> /tmp/lc-sync/ws.b64`);
@@ -149,7 +151,7 @@ async function syncWorkspace(apiKey, instanceId) {
   const extract = await sandboxExec(
     apiKey,
     instanceId,
-    'base64 -d /tmp/lc-sync/ws.b64 | tar -xzf - -C /workspace && rm -f /tmp/lc-sync/ws.b64'
+    'base64 -d /tmp/lc-sync/ws.b64 | tar -xzf - -C "$HOME/workspace" && rm -f /tmp/lc-sync/ws.b64'
   );
   const rc = extract.exitCode ?? extract.exit_code ?? 0;
   if (rc !== 0) throw new Error(`Workspace extract failed: ${extract.stderr || extract.output || ''}`);
@@ -184,14 +186,22 @@ async function main() {
   const bootstrapAndRun = [
     'set -euo pipefail',
     'export PATH="$HOME/.local/share/pnpm:$HOME/.nvm/versions/node/$(ls $HOME/.nvm/versions/node 2>/dev/null | tail -1)/bin:$PATH"',
-    'if ! command -v pnpm >/dev/null 2>&1; then npm install -g pnpm@11 >/dev/null 2>&1 || corepack enable; fi',
-    'cd /workspace',
+    'export PATH="$HOME/.local/bin:$PATH"',
+    'if ! command -v pnpm >/dev/null 2>&1; then npm install -g --prefix "$HOME/.local" pnpm@11 >/dev/null 2>&1; fi',
+    'cd "$HOME/workspace"',
+    "find . -name '._*' -not -path '*/node_modules/*' -delete",
     'pnpm install --no-frozen-lockfile',
     cmd,
   ].join('\n');
 
   console.log(`[agent37] Executing remotely: ${cmd}`);
-  const result = await sandboxExec(apiKey, instanceId, bootstrapAndRun, 600000);
+  const scriptB64 = Buffer.from(bootstrapAndRun).toString('base64');
+  const result = await sandboxExec(
+    apiKey,
+    instanceId,
+    `echo '${scriptB64}' | base64 -d > /tmp/lc-run.sh && bash /tmp/lc-run.sh`,
+    600000
+  );
   const stdout = result.stdout || result.output || '';
   const stderr = result.stderr || '';
   const exitCode = Number(result.exitCode ?? result.exit_code ?? 0);

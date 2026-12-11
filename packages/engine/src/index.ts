@@ -8,3 +8,5 @@ export * from './axle';
 export * from './packer';
 export * from './advisor';
 export * from './entitlements';
+export * from './tyreSolver';
+export * from './palletizer';

@@ -1,13 +1,14 @@
-// CONTRACT STUB — Wave 2A worker (T7) overwrites this file entirely with the real implementation.
 import type { CargoItemInput, EntitlementCheckResult, LicenseTier, PackOptions } from './types';
 
 export const FREE_LIMITS = { maxSkus: 3, maxTotalItems: 40, maxContainers: 1 } as const;
 
-export function checkEntitlementGate(items: CargoItemInput[], _o: PackOptions, tier: LicenseTier): EntitlementCheckResult {
-  const totalItems = items.reduce((s, i) => s + i.quantity, 0);
-  const skuCount = items.length;
+export function checkEntitlementGate(items: CargoItemInput[], options: PackOptions, tier: LicenseTier): EntitlementCheckResult {
+  const skuCount = new Set(items.map(i => i.sku)).size;
+  const totalItems = items.reduce((s,i) => s + i.quantity, 0);
   const free = tier === 'free';
   const exceededSkuLimit = free && skuCount > FREE_LIMITS.maxSkus;
-  const exceededItemLimit = free && totalItems > FREE_LIMITS.maxTotalItems;
-  return { allowed: !exceededSkuLimit && !exceededItemLimit, exceededSkuLimit, exceededItemLimit, exceededContainerLimit: false, skuCount, totalItems };
+  const exceededItemLimit = totalItems > (free ? FREE_LIMITS.maxTotalItems : 2500);
+  const exceededContainerLimit = free && options.multiContainer;
+  return { allowed: !(exceededSkuLimit || exceededItemLimit || exceededContainerLimit),
+    skuCount, totalItems, exceededSkuLimit, exceededItemLimit, exceededContainerLimit };
 }
