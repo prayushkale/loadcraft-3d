@@ -68,7 +68,7 @@ export function UpgradeModal({ open, onClose }: { open: boolean; onClose: () => 
       onClose={onClose}
       size="xl"
       testId="upgrade-modal"
-      icon={<Crown size={15} className="text-amber-300" aria-hidden />}
+      icon={<Crown size={15} className="text-[var(--lc-accent)]" aria-hidden />}
       title={isPro ? 'Your LoadCraft license' : 'Unlock unlimited load planning'}
       description="Pay per shipment or subscribe. No account needed — your license key unlocks Pro in this browser."
     >
@@ -77,19 +77,19 @@ export function UpgradeModal({ open, onClose }: { open: boolean; onClose: () => 
           <span className="font-semibold">{TIER_LABELS[license.tier]} active.</span>{' '}
           {license.key ? (
             <>
-              Key <span className="lc-num select-all text-emerald-200">{license.key}</span>.{' '}
+              Key <span className="lc-num select-all">{license.key}</span>.{' '}
             </>
           ) : null}
           {license.expiresAt ? <>Valid until {new Date(license.expiresAt).toLocaleString()}.</> : null}
-          <button type="button" onClick={() => usePlannerStore.getState().deactivateLicense()} className="ml-2 text-[11px] text-emerald-200/70 underline underline-offset-2 hover:text-white" data-testid="deactivate-license-btn">
+          <button type="button" onClick={() => usePlannerStore.getState().deactivateLicense()} className="ml-2 text-[11px] underline underline-offset-2 opacity-80 hover:opacity-100" data-testid="deactivate-license-btn">
             Remove from this browser
           </button>
         </Notice>
       ) : null}
 
       <div className={cx('flex flex-wrap items-center justify-between gap-2', isPro && 'mt-4')}>
-        <p className="text-xs text-zinc-400">
-          <span className="text-zinc-200">Free</span> stays free: 3 SKUs / 40 items, 1 vehicle, all 3D, axle & step features, 1-page watermarked PDF.
+        <p className="text-xs text-[var(--lc-ink-secondary)]">
+          <span className="font-medium text-[var(--lc-ink-primary)]">Free</span> stays free: 3 SKUs / 40 items, 1 vehicle, all 3D, axle & step features, 1-page watermarked PDF.
         </p>
         <button
           type="button"
@@ -99,10 +99,10 @@ export function UpgradeModal({ open, onClose }: { open: boolean; onClose: () => 
           data-testid="currency-toggle"
           data-currency={currency}
           onClick={() => setCurrency((c) => (c === 'USD' ? 'INR' : 'USD'))}
-          className="lc-num inline-flex h-7 border border-zinc-700 text-xs"
+          className="lc-num inline-flex h-7 overflow-hidden rounded-[4px] border border-[var(--lc-border)] text-xs"
         >
-          <span className={cx('flex items-center px-2.5', currency === 'USD' ? 'bg-zinc-100 font-semibold text-zinc-950' : 'text-zinc-400')}>USD $</span>
-          <span className={cx('flex items-center border-l border-zinc-700 px-2.5', currency === 'INR' ? 'bg-zinc-100 font-semibold text-zinc-950' : 'text-zinc-400')}>INR ₹</span>
+          <span className={cx('flex items-center px-2.5', currency === 'USD' ? 'bg-[var(--lc-accent)] font-semibold text-white' : 'text-[var(--lc-ink-secondary)]')}>USD $</span>
+          <span className={cx('flex items-center border-l border-[var(--lc-border)] px-2.5', currency === 'INR' ? 'bg-[var(--lc-accent)] font-semibold text-white' : 'text-[var(--lc-ink-secondary)]')}>INR ₹</span>
         </button>
       </div>
 
@@ -112,22 +112,29 @@ export function UpgradeModal({ open, onClose }: { open: boolean; onClose: () => 
           const highlight = plan.tier === 'day_pass';
           const loading = checkout.status === 'loading' && checkout.tier === plan.tier;
           return (
-            <div key={plan.tier} data-testid={`plan-card-${plan.tier}`} className={cx('flex flex-col border p-3', highlight ? 'border-cyan-600 bg-cyan-950/20' : 'border-zinc-700 bg-zinc-900')}>
+            <div
+              key={plan.tier}
+              data-testid={`plan-card-${plan.tier}`}
+              className={cx(
+                'flex flex-col rounded-[6px] border p-3',
+                highlight ? 'border-[var(--lc-accent)] bg-[var(--lc-accent-soft)]' : 'border-[var(--lc-border)] bg-[var(--lc-bg-panel)]',
+              )}
+            >
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-white">{plan.name}</h3>
+                <h3 className="text-sm font-semibold text-[var(--lc-ink-primary)]">{plan.name}</h3>
                 {highlight ? <Badge tone="accent">Per shipment</Badge> : null}
               </div>
               <div className="mt-2 flex items-baseline gap-1.5">
-                <span className="lc-num text-2xl font-semibold text-white" data-testid={`price-${plan.tier}`}>
+                <span className="lc-num text-2xl font-semibold text-[var(--lc-ink-primary)]" data-testid={`price-${plan.tier}`}>
                   {formatPlanPrice(plan.tier, currency)}
                 </span>
-                <span className="text-xs text-zinc-500">{plan.cadence}</span>
+                <span className="text-xs text-[var(--lc-ink-muted)]">{plan.cadence}</span>
               </div>
-              <p className="mt-1 text-[11px] text-zinc-400">{plan.blurb}</p>
+              <p className="mt-1 text-[11px] text-[var(--lc-ink-secondary)]">{plan.blurb}</p>
               <ul className="mt-3 grid flex-1 content-start gap-1">
                 {plan.features.map((f) => (
-                  <li key={f} className="flex items-start gap-1.5 text-[11.5px] text-zinc-300">
-                    <Check size={12} className="mt-0.5 shrink-0 text-cyan-300" aria-hidden />
+                  <li key={f} className="flex items-start gap-1.5 text-[11.5px] text-[var(--lc-ink-primary)]">
+                    <Check size={12} className="mt-0.5 shrink-0 text-[var(--lc-accent)]" aria-hidden />
                     {f}
                   </li>
                 ))}
@@ -154,12 +161,12 @@ export function UpgradeModal({ open, onClose }: { open: boolean; onClose: () => 
           </Notice>
         </div>
       ) : null}
-      <p className="mt-2 text-[10.5px] text-zinc-500">
+      <p className="mt-2 text-[10.5px] text-[var(--lc-ink-muted)]">
         Secure checkout by Dodo Payments (cards, international) or Razorpay (UPI / cards, India). After paying you return here and Pro activates automatically.
       </p>
 
       <form
-        className="mt-4 border-t border-zinc-800 pt-4"
+        className="mt-4 border-t border-[var(--lc-border)] pt-4"
         onSubmit={(e) => {
           e.preventDefault();
           void activate();
@@ -168,7 +175,7 @@ export function UpgradeModal({ open, onClose }: { open: boolean; onClose: () => 
         <FieldLabel htmlFor="lc-license-input">Already have a license key?</FieldLabel>
         <div className="flex gap-2">
           <div className="relative min-w-0 flex-1">
-            <KeyRound size={13} className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-zinc-500" aria-hidden />
+            <KeyRound size={13} className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[var(--lc-ink-muted)]" aria-hidden />
             <input
               id="lc-license-input"
               data-testid="license-input"
@@ -177,7 +184,7 @@ export function UpgradeModal({ open, onClose }: { open: boolean; onClose: () => 
               placeholder="LC3D-XXXX-XXXX-XXXX"
               autoComplete="off"
               spellCheck={false}
-              className="lc-num h-8 w-full border border-zinc-700 bg-zinc-950 pl-7 pr-2 text-[13px] uppercase text-zinc-100 placeholder:normal-case placeholder:text-zinc-600 focus:border-cyan-400 focus:outline-none"
+              className="lc-num h-8 w-full rounded-[4px] border border-[var(--lc-border)] bg-[var(--lc-bg-panel)] pl-7 pr-2 text-base uppercase text-[var(--lc-ink-primary)] placeholder:normal-case placeholder:text-[var(--lc-ink-muted)] focus:border-[var(--lc-accent)] focus:outline-none sm:text-[13px]"
             />
           </div>
           <Button type="submit" variant="secondary" testId="activate-license-btn" disabled={activating || keyInput.trim().length === 0}>
@@ -186,15 +193,15 @@ export function UpgradeModal({ open, onClose }: { open: boolean; onClose: () => 
           </Button>
         </div>
         {licenseMsg ? (
-          <p role={licenseMsg.tone === 'danger' ? 'alert' : 'status'} data-testid="license-message" className={cx('mt-1.5 text-[11px]', licenseMsg.tone === 'safe' ? 'text-emerald-300' : 'text-red-300')}>
+          <p role={licenseMsg.tone === 'danger' ? 'alert' : 'status'} data-testid="license-message" className={cx('mt-1.5 text-[11px] font-medium', licenseMsg.tone === 'safe' ? 'text-[var(--lc-safe)]' : 'text-[var(--lc-danger)]')}>
             {licenseMsg.text}
           </p>
         ) : null}
       </form>
 
       {testUnlock && !isPro ? (
-        <div className="mt-4 border border-dashed border-amber-800/70 p-2.5">
-          <p className="mb-2 flex items-center gap-1.5 text-[11px] text-amber-300">
+        <div className="mt-4 rounded-[4px] border border-dashed border-[var(--lc-warn)]/60 p-2.5">
+          <p className="mb-2 flex items-center gap-1.5 text-[11px] text-[var(--lc-warn)]">
             <FlaskConical size={12} aria-hidden /> Test build only — VITE_ENABLE_TEST_UNLOCK is on.
           </p>
           <Button size="sm" variant="outline" testId="unlock-demo-pro" onClick={() => usePlannerStore.getState().unlockDemoPro()}>

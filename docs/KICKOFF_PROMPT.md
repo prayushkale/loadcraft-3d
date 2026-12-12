@@ -5,7 +5,7 @@
 Open a terminal inside **Herdr** (`$HERDR_ENV=1`) and start **Claude Code (`sonnet`, `medium` effort)** in the project directory:
 
 ```bash
-cd /Users/prayushkale/projects/sih-money/loadcraft-3d
+cd <repo-root>
 claude --model sonnet --effort medium --dangerously-skip-permissions
 ```
 
@@ -16,7 +16,7 @@ claude --model sonnet --effort medium --dangerously-skip-permissions
 ## Step 2: Copy & Paste This Exact Prompt Into the New Session
 
 ```text
-You are the Orchestrator for LoadCraft 3D inside `/Users/prayushkale/projects/sih-money/loadcraft-3d`, running in a Herdr pane (`$HERDR_ENV=1`). Your job is to orchestrate the complete end-to-end v1 build across Waves 0 → 4 without stopping, keeping all concurrent workers visible in sibling panes inside THIS SAME Herdr window, offloading heavy CPU/GPU work to Agent37 and Modal, keeping a live status + token/USD ledger updated continuously, and giving me concise wave updates as work progresses.
+You are the Orchestrator for LoadCraft 3D inside `<repo-root>`, running in a Herdr pane (`$HERDR_ENV=1`). Your job is to orchestrate the complete end-to-end v1 build across Waves 0 → 4 without stopping, keeping all concurrent workers visible in sibling panes inside THIS SAME Herdr window, offloading heavy CPU/GPU work to Agent37 and Modal, keeping a live status + token/USD ledger updated continuously, and giving me concise wave updates as work progresses.
 
 First, read these 4 project files completely before taking any action:
 1. `AGENTS.md`

@@ -1,9 +1,9 @@
-import { VEHICLE_CATALOG, fromMm, toKg, toMm, fromKg, type ObstacleZone, type PackOptions, type VehicleRegion } from '@loadcraft/engine';
+import { VEHICLE_CATALOG, fromMm, toKg, toMm, fromKg, type ContainerSpec, type ObstacleZone, type PackOptions, type VehicleRegion } from '@loadcraft/engine';
 import { Check, Layers, Plus, Ruler, Trash, Truck } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { usePlannerStore } from '../store/usePlannerStore';
 import { useUnits } from './studioContext';
-import { NumberField, Section, Segmented, TextField, Toggle, cx } from './ui';
+import { Badge, NumberField, Section, Segmented, TextField, Toggle, cx } from './ui';
 
 type RegionFilter = Exclude<VehicleRegion, 'custom'> | 'custom';
 
@@ -20,16 +20,25 @@ const PALLET_PRESETS: ReadonlyArray<{ value: NonNullable<PackOptions['palletPres
   { value: 'india_1200x1000', label: 'India', title: 'India pallet 1200 × 1000 mm' },
 ];
 
+function vehicleAxleTag(v: ContainerSpec): string {
+  if (v.region === 'global_iso') return v.id.includes('reefer') ? 'ISO Reefer' : 'ISO Box';
+  if (v.id === 'eu-136m-mega') return 'Tridem Semi';
+  if (v.id === 'na-53ft-dry') return 'Tandem Semi';
+  if (v.id.includes('-mxl')) return '6×2 Multi-Axle';
+  if (v.lengthMm <= 2600) return '4×2 Light';
+  return '4×2 Dual';
+}
+
 export function VehiclePanel() {
   const container = usePlannerStore((s) => s.container);
   const options = usePlannerStore((s) => s.options);
+  const mountIsoOnTrailer = usePlannerStore((s) => s.mountIsoOnTrailer);
   const { lengthUnit, weightUnit, lengthDecimals, len, wt } = useUnits();
   const [region, setRegion] = useState<RegionFilter>(container.region);
 
   const vehicles = useMemo(() => VEHICLE_CATALOG.filter((v) => v.region === region), [region]);
   const update = usePlannerStore.getState().updateContainer;
 
-  // Display-unit adapters for spec inputs
   const L = (mm: number) => fromMm(mm, lengthUnit);
   const commitL = (key: 'lengthMm' | 'widthMm' | 'heightMm' | 'doorWidthMm' | 'doorHeightMm' | 'chimneyGapMm' | 'wallMarginMm') => (v: number) =>
     update({ [key]: Math.round(toMm(v, lengthUnit)) });
@@ -57,14 +66,25 @@ export function VehiclePanel() {
 
   return (
     <div>
-      <Section title="Vehicle" icon={<Truck size={12} aria-hidden />}>
+      <Section title="Vehicle & 3D Chassis" icon={<Truck size={12} aria-hidden />}>
         <Segmented ariaLabel="Vehicle region" stretch size="xs" value={region} onChange={setRegion} options={REGION_PILLS.map((p) => ({ ...p, testId: `region-${p.value}` }))} />
+        {container.region === 'global_iso' ? (
+          <div className="mt-2.5 border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1.5">
+            <Toggle
+              label="Mount ISO container on semi-trailer"
+              description="Attaches a 3D European tractor cab & skeletal trailer bogie beneath the container."
+              checked={mountIsoOnTrailer}
+              onChange={(mounted) => usePlannerStore.getState().setMountIsoOnTrailer(mounted)}
+              testId="panel-iso-trailer-toggle"
+            />
+          </div>
+        ) : null}
         {region === 'custom' ? (
-          <p className="mt-2 text-[11px] leading-snug text-zinc-500">
+          <p className="mt-2 text-[11.5px] leading-snug text-[var(--ink-secondary)]">
             Start from any catalog vehicle below, then edit its dimensions, payload, doors and chimney gap — the plan repacks instantly.
           </p>
         ) : null}
-        <ul className="mt-2 grid gap-1" aria-label="Vehicles">
+        <ul className="mt-2.5 grid gap-1.5" aria-label="Vehicles">
           {(region === 'custom' ? VEHICLE_CATALOG : vehicles).map((v) => {
             const active = v.id === container.id;
             return (
@@ -75,19 +95,26 @@ export function VehiclePanel() {
                   aria-pressed={active}
                   onClick={() => usePlannerStore.getState().applyVehicle(v.id)}
                   className={cx(
-                    'flex w-full items-center justify-between gap-2 border px-2 py-1.5 text-left transition-colors',
-                    active ? 'border-cyan-500/70 bg-cyan-950/40' : 'border-zinc-800 bg-zinc-900 hover:border-zinc-600',
+                    'flex w-full items-center justify-between gap-2 border px-2.5 py-2 text-left transition-colors',
+                    active
+                      ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--surface-card)] hover:border-[var(--border-strong)]',
                   )}
                 >
                   <span className="min-w-0">
-                    <span className="block truncate text-xs font-medium text-zinc-100">{v.shortName}</span>
-                    <span className="lc-num block text-[10.5px] text-zinc-500">
+                    <span className="flex items-center gap-1.5">
+                      <span className="truncate text-xs font-semibold text-[var(--ink-primary)]">{v.shortName}</span>
+                      <Badge tone={active ? 'accent' : 'neutral'} className="h-4 px-1 text-[9.5px]">
+                        {vehicleAxleTag(v)}
+                      </Badge>
+                    </span>
+                    <span className="lc-num mt-0.5 block text-[10.5px] text-[var(--ink-secondary)]">
                       {len(v.lengthMm)} × {len(v.widthMm)} × {len(v.heightMm)}
                     </span>
                   </span>
                   <span className="flex shrink-0 items-center gap-1.5">
-                    <span className="lc-num text-[10.5px] text-zinc-400">{wt(v.maxPayloadKg)}</span>
-                    {active ? <Check size={13} className="text-cyan-300" aria-label="Selected" /> : null}
+                    <span className="lc-num text-[11px] font-medium text-[var(--ink-primary)]">{wt(v.maxPayloadKg)}</span>
+                    {active ? <Check size={14} className="text-[var(--accent-primary)]" aria-label="Selected" /> : null}
                   </span>
                 </button>
               </li>
@@ -99,7 +126,7 @@ export function VehiclePanel() {
       <Section
         title="Internal Spec"
         icon={<Ruler size={12} aria-hidden />}
-        actions={<span className="lc-num text-[11px] text-zinc-400">{usableCbm} m³ usable</span>}
+        actions={<span className="lc-num text-[11px] font-medium text-[var(--ink-secondary)]">{usableCbm} m³ usable</span>}
       >
         <TextField label="Name" value={container.name} onChange={(name) => update({ name, region: 'custom' })} className="mb-2" testId="vehicle-name-input" />
         <div className="grid grid-cols-3 gap-2">
@@ -130,7 +157,7 @@ export function VehiclePanel() {
           />
           <NumberField label="Wall margin" unit={lengthUnit} decimals={lengthDecimals} min={0} value={L(container.wallMarginMm)} onCommit={commitL('wallMarginMm')} testId="wall-margin-input" />
         </div>
-        <p className="mt-2 text-[11px] leading-snug text-zinc-500">
+        <p className="mt-2 text-[11px] leading-snug text-[var(--ink-secondary)]">
           Chimney gap reserves ceiling clearance for airflow / tyre chimneys. Shown as an amber plane in 3D.
         </p>
       </Section>
@@ -138,30 +165,35 @@ export function VehiclePanel() {
       <Section
         title="Obstacles"
         actions={
-          <button type="button" data-testid="add-obstacle-btn" onClick={addObstacle} className="inline-flex h-6 items-center gap-1 border border-zinc-700 px-1.5 text-[11px] text-zinc-300 hover:border-zinc-500 hover:text-white">
+          <button
+            type="button"
+            data-testid="add-obstacle-btn"
+            onClick={addObstacle}
+            className="inline-flex h-7 items-center gap-1 border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2 text-[11px] font-medium text-[var(--ink-primary)] hover:border-[var(--border-strong)]"
+          >
             <Plus size={12} aria-hidden /> Add
           </button>
         }
       >
         {container.obstacles.length === 0 ? (
-          <p className="text-[11px] text-zinc-500">None. Add wheel arches, reefer units or fixed racks the packer must avoid.</p>
+          <p className="text-[11.5px] text-[var(--ink-secondary)]">None. Add wheel arches, reefer units or fixed racks the packer must avoid.</p>
         ) : (
           <ul className="grid gap-2">
             {container.obstacles.map((o) => (
-              <li key={o.id} className="border border-zinc-800 bg-zinc-950/60 p-2">
+              <li key={o.id} className="border border-[var(--border-subtle)] bg-[var(--surface-card)] p-2.5">
                 <div className="mb-1.5 flex items-center gap-2">
                   <input
                     aria-label="Obstacle label"
                     value={o.label}
                     onChange={(e) => patchObstacle(o.id, { label: e.target.value })}
-                    className="h-6 min-w-0 flex-1 border border-transparent bg-transparent px-1 text-xs text-zinc-200 hover:border-zinc-700 focus:border-cyan-400 focus:outline-none"
+                    className="h-7 min-w-0 flex-1 border border-transparent bg-transparent px-1 text-xs font-medium text-[var(--ink-primary)] hover:border-[var(--border-subtle)] focus:border-[var(--accent-primary)] focus:outline-none"
                   />
                   <button
                     type="button"
                     aria-label={`Remove ${o.label}`}
                     data-testid={`remove-obstacle-${o.id}`}
                     onClick={() => update({ obstacles: container.obstacles.filter((x) => x.id !== o.id) })}
-                    className="inline-flex h-6 w-6 items-center justify-center text-zinc-500 hover:text-red-300"
+                    className="inline-flex h-7 w-7 items-center justify-center text-[var(--ink-muted)] hover:text-[var(--status-danger)]"
                   >
                     <Trash size={13} aria-hidden />
                   </button>

@@ -322,10 +322,17 @@ function dotVec3(a: Vec3, b: Vec3): number {
   return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
+export interface CameraFramePadding {
+  /** Extra length ahead of bulkhead X=0 (e.g. truck cab + gap in meters). */
+  frontExtraM?: number;
+  /** Extra depth below floor Y=0 (e.g. chassis + wheel height in meters). */
+  bottomExtraM?: number;
+}
+
 /**
  * Computes exact camera position and orbit target for a container & preset using
  * full 8-corner bounding-box projection so every vehicle from a 7ft Tata Ace
- * to a 53ft Dry Van fills ~78% of the viewport cleanly at any aspect ratio or FOV.
+ * to a 53ft Dry Van (including its 3D truck cab & wheels) fills ~78% of the viewport cleanly.
  */
 export function computeCameraPresetPose(
   container: ContainerSpec,
@@ -333,17 +340,21 @@ export function computeCameraPresetPose(
   aspect: number,
   fovDeg: number,
   fillFraction = 0.78,
+  framePadding?: CameraFramePadding,
 ): CameraPose {
   const L = Math.max(0.5, container.lengthMm * MM_TO_M);
   const H = Math.max(0.5, container.heightMm * MM_TO_M);
   const W = Math.max(0.5, container.widthMm * MM_TO_M);
 
-  // Proportional padding for open rear doors, axles below floor, and floor ruler labels
-  const padFront = Math.min(0.25, L * 0.06);
+  const frontExtra = Math.max(0, framePadding?.frontExtraM ?? 0);
+  const bottomExtra = Math.max(0, framePadding?.bottomExtraM ?? 0);
+
+  // Proportional padding for truck cab, open rear doors, wheels below floor, and tire-load arrows
+  const padFront = frontExtra > 0 ? frontExtra + 0.35 : Math.min(0.25, L * 0.06);
   const padBack = Math.min(0.95, W * 0.38);
-  const padBottom = Math.min(0.36, H * 0.2);
-  const padTop = Math.min(0.28, H * 0.14);
-  const padSide = Math.min(0.42, W * 0.18);
+  const padBottom = bottomExtra > 0 ? bottomExtra + 0.25 : Math.min(0.36, H * 0.2);
+  const padTop = Math.min(0.6, H * 0.22);
+  const padSide = Math.min(0.65, W * 0.26);
 
   const minX = -padFront;
   const maxX = L + padBack;
@@ -353,29 +364,32 @@ export function computeCameraPresetPose(
   const maxZ = W + padSide;
 
   const target: Vec3 = {
-    x: L * 0.5,
-    y: H * 0.48,
+    x: (minX + maxX) * 0.5,
+    y: Math.max(0.2, (minY + maxY) * 0.45),
     z: W * 0.5,
   };
 
   let rawDir: Vec3;
   switch (preset) {
     case 'iso':
-      // Classic 3/4 rear-right elevated view: bulkhead left-back, open rear doors right-front
-      rawDir = { x: 0.56, y: 0.44, z: 0.88 };
+      // Classic 3/4 front-right elevated view showing both the realistic truck cab (left) and cutaway cargo bay
+      rawDir = { x: -0.42, y: 0.44, z: 0.96 };
       break;
     case 'side':
-      rawDir = { x: 0, y: 0.03, z: 1 };
+      rawDir = { x: 0, y: 0.06, z: 1 };
       break;
     case 'top':
-      // Tiny +Z tilt avoids OrbitControls polar gimbal lock while keeping bulkhead left & doors right
+      // Tiny +Z tilt avoids OrbitControls polar gimbal lock while keeping cab left & doors right
       rawDir = { x: 0, y: 0.998, z: 0.06 };
       break;
     case 'door':
-      rawDir = { x: 1, y: 0.16, z: 0.05 };
+      rawDir = { x: 1, y: 0.16, z: 0.06 };
+      break;
+    case 'rear_balance':
+      rawDir = { x: 1, y: 0.22, z: 0.01 };
       break;
     case 'bulkhead':
-      rawDir = { x: -0.92, y: 0.32, z: 0.38 };
+      rawDir = { x: -0.92, y: 0.3, z: 0.42 };
       break;
   }
 

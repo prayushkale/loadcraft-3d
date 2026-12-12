@@ -1,14 +1,18 @@
 import type { PackResult, SharedPlanPayload } from '@loadcraft/engine';
+import { Gauge } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { downloadWarehousePdf } from '../pdf/pdfExporter';
 import { decodePlanFromHash, validateSharedPlanPayload } from '../store/shareCodec';
 import { selectIsPro, usePlannerStore } from '../store/usePlannerStore';
+import type { TireLoadViewMode } from '../three/tireLoadOverlay';
 import { ViewportController } from '../three/ViewportController';
 import type { SolverWorkerRequest, SolverWorkerResponse } from '../workers/solver.worker';
+import '../components/studio.css';
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
 const invalidLink = 'This loading plan link is invalid or has expired. Ask the sender for a new link.';
-const buttonClass = 'min-h-12 rounded border border-zinc-700 bg-zinc-900 px-3 text-sm font-semibold text-white hover:bg-zinc-800 disabled:opacity-50';
+const buttonClass =
+  'min-h-12 rounded-[4px] border border-[var(--lc-border-strong)] bg-[var(--lc-bg-elevated)] px-3 text-sm font-semibold text-[var(--lc-ink-primary)] hover:border-[var(--lc-accent)] disabled:opacity-50';
 
 type ViewerState =
   | { status: 'loading' }
@@ -62,8 +66,10 @@ function ViewerPlan({ payload, result, checklistKey }: {
   const [pdfError, setPdfError] = useState(false);
   const [loadIndex, setLoadIndex] = useState(0);
   const [stepIndex, setStepIndex] = useState(0);
+  const [tireLoadMode, setTireLoadMode] = useState<TireLoadViewMode>('axles');
   const [checked, setChecked] = useState(() => readChecklist(checklistKey));
   const isPro = usePlannerStore(selectIsPro);
+  const themeMode = usePlannerStore((s) => s.themeMode);
 
   const load = result.containers[loadIndex] ?? null;
   const steps = load?.stepGroups ?? [];
@@ -74,7 +80,6 @@ function ViewerPlan({ payload, result, checklistKey }: {
     let stopped = false;
     let instance: ViewportController | undefined;
 
-    // Wait for StrictMode's effect replay before acquiring the canvas context.
     queueMicrotask(() => {
       if (stopped || !canvasRef.current) return;
       try {
@@ -97,11 +102,20 @@ function ViewerPlan({ payload, result, checklistKey }: {
   useEffect(() => {
     if (!controller) return;
     try {
-      controller.setPlan(load, { visibleCount, colorMode: 'sku', xrayMode: false, selectedInstanceId: null });
+      controller.setPlan(load, {
+        visibleCount,
+        colorMode: 'sku',
+        xrayMode: false,
+        selectedInstanceId: null,
+        tireLoadMode,
+        themeMode,
+        mountIsoOnTrailer: true,
+        bodyStyle: 'cutaway',
+      });
     } catch {
       setViewportError(true);
     }
-  }, [controller, load, visibleCount]);
+  }, [controller, load, visibleCount, tireLoadMode, themeMode]);
 
   function toggleStep(id: string, complete: boolean) {
     const updated = new Set(checked);
@@ -144,32 +158,43 @@ function ViewerPlan({ payload, result, checklistKey }: {
     <>
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="break-words text-xl font-semibold text-white">{payload.title || payload.container.name}</h1>
-          <p className="mt-0.5 text-sm text-zinc-400">{payload.container.shortName} · Warehouse loading plan</p>
+          <h1 className="break-words font-['Space_Grotesk',sans-serif] text-xl font-bold text-[var(--lc-ink-primary)]">
+            {payload.title || payload.container.name}
+          </h1>
+          <p className="mt-0.5 text-sm text-[var(--lc-ink-secondary)]">{payload.container.shortName} · Warehouse loading plan</p>
         </div>
         <button type="button" className={`${buttonClass} shrink-0`} data-testid="viewer-pdf-btn" onClick={downloadPdf}>
           Download PDF
         </button>
       </header>
-      {pdfError && <p role="alert" className="text-sm text-amber-200">PDF export failed. Tap Download PDF to retry.</p>}
-      {result.containers.length > 1 && (
-        <label className="flex items-center gap-3 text-sm">
-          Vehicle
-          <select
-            className="min-h-12 rounded border border-zinc-700 bg-zinc-900 px-3 text-white"
-            value={loadIndex}
-            onChange={(event) => {
-              setLoadIndex(Number(event.target.value));
-              setStepIndex(0);
-            }}
-          >
-            {result.containers.map((vehicle, index) => (
-              <option key={vehicle.containerIndex} value={index}>{vehicle.container.shortName} {index + 1}</option>
-            ))}
-          </select>
-        </label>
-      )}
-      <div className="relative h-[clamp(220px,34dvh,360px)] overflow-hidden rounded border border-zinc-800 bg-slate-900">
+      {pdfError && <p role="alert" className="text-sm text-[var(--lc-warn)]">PDF export failed. Tap Download PDF to retry.</p>}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {result.containers.length > 1 ? (
+          <label className="flex items-center gap-3 text-sm">
+            Vehicle
+            <select
+              className="min-h-10 rounded-[4px] border border-[var(--lc-border-strong)] bg-[var(--lc-bg-elevated)] px-3 text-[var(--lc-ink-primary)]"
+              value={loadIndex}
+              onChange={(event) => {
+                setLoadIndex(Number(event.target.value));
+                setStepIndex(0);
+              }}
+            >
+              {result.containers.map((vehicle, index) => (
+                <option key={vehicle.containerIndex} value={index}>{vehicle.container.shortName} {index + 1}</option>
+              ))}
+            </select>
+          </label>
+        ) : <span />}
+        <button
+          type="button"
+          onClick={() => setTireLoadMode((m) => (m === 'off' ? 'axles' : m === 'axles' ? 'balance' : 'off'))}
+          className="inline-flex h-9 items-center gap-1.5 rounded-[4px] border border-[var(--lc-border-strong)] bg-[var(--lc-bg-elevated)] px-3 text-xs font-medium text-[var(--lc-ink-primary)]"
+        >
+          <Gauge size={13} aria-hidden /> Tire Loads: {tireLoadMode === 'off' ? 'Off' : tireLoadMode === 'axles' ? 'Axles' : 'Axles + L/R'}
+        </button>
+      </div>
+      <div className="relative h-[clamp(240px,36dvh,380px)] overflow-hidden rounded-[6px] border border-[var(--lc-border)] bg-[var(--lc-bg-bay)]">
         <canvas
           ref={canvasRef}
           className="block h-full w-full touch-none"
@@ -177,7 +202,7 @@ function ViewerPlan({ payload, result, checklistKey }: {
           role="img"
         />
         {viewportError && (
-          <p className="absolute inset-0 grid place-items-center bg-slate-900 p-4 text-center text-sm" role="status">
+          <p className="absolute inset-0 grid place-items-center bg-[var(--lc-bg-panel)] p-4 text-center text-sm" role="status">
             3D is unavailable on this device. You can still use the checklist and download the PDF.
           </p>
         )}
@@ -194,7 +219,7 @@ function ViewerPlan({ payload, result, checklistKey }: {
         </button>
         <button
           type="button"
-          className={`${buttonClass} border-cyan-800 bg-cyan-950 hover:bg-cyan-900`}
+          className="min-h-12 rounded-[4px] border border-[var(--lc-accent)] bg-[var(--lc-accent)] px-3 text-sm font-semibold text-white hover:opacity-95 disabled:opacity-50"
           data-testid="viewer-next"
           disabled={stepIndex + 1 >= steps.length}
           onClick={() => setStepIndex((index) => Math.min(steps.length - 1, index + 1))}
@@ -202,16 +227,16 @@ function ViewerPlan({ payload, result, checklistKey }: {
           Next Step
         </button>
       </div>
-      <section className="rounded border border-zinc-800 bg-zinc-900 p-3" aria-live="polite">
-        <h2 className="text-sm font-semibold text-cyan-200" data-testid="viewer-step-label">
+      <section className="rounded-[6px] border border-[var(--lc-border)] bg-[var(--lc-bg-elevated)] p-3.5" aria-live="polite">
+        <h2 className="lc-num text-sm font-semibold text-[var(--lc-accent-ink)]" data-testid="viewer-step-label">
           {step ? `Step ${stepIndex + 1} of ${steps.length}` : 'No loading steps'}
         </h2>
-        <p className="mt-1 text-sm leading-relaxed">{step?.instructionText ?? 'This plan has no placed cargo.'}</p>
+        <p className="mt-1 text-sm leading-relaxed text-[var(--lc-ink-primary)]">{step?.instructionText ?? 'This plan has no placed cargo.'}</p>
       </section>
       {steps.length > 0 && (
         <section aria-labelledby="warehouse-checklist-heading">
-          <h2 id="warehouse-checklist-heading" className="mb-2 text-base font-semibold text-white">Loading checklist</h2>
-          <ol className="max-h-64 divide-y divide-zinc-800 overflow-y-auto rounded border border-zinc-800">
+          <h2 id="warehouse-checklist-heading" className="mb-2 font-['Space_Grotesk',sans-serif] text-base font-bold">Loading checklist</h2>
+          <ol className="max-h-64 divide-y divide-[var(--lc-border)] overflow-y-auto rounded-[6px] border border-[var(--lc-border)] bg-[var(--lc-bg-elevated)]">
             {steps.map((group, index) => {
               const id = `${loadIndex}:${group.stepGroupId}`;
               return (
@@ -237,6 +262,7 @@ function ViewerPlan({ payload, result, checklistKey }: {
 
 export default function WarehouseViewerPage({ slug, hash }: { slug: string; hash: string }) {
   const [state, setState] = useState<ViewerState>({ status: 'loading' });
+  const themeMode = usePlannerStore((s) => s.themeMode);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -255,7 +281,6 @@ export default function WarehouseViewerPage({ slug, hash }: { slug: string; hash
     void loadPlan(slug, hash, abort.signal).then((payload) => {
       if (abort.signal.aborted) return;
 
-      // The viewer has its own solve so it can leave the editable studio plan and its pending work intact.
       try {
         worker = new Worker(new URL('../workers/solver.worker.ts', import.meta.url), { type: 'module' });
         worker.onmessage = (event: MessageEvent<SolverWorkerResponse>) => {
@@ -290,14 +315,16 @@ export default function WarehouseViewerPage({ slug, hash }: { slug: string; hash
   }, [slug, hash]);
 
   return (
-    <main className="min-h-dvh bg-zinc-950 text-zinc-200">
+    <main data-theme={themeMode} className="lc-studio min-h-dvh bg-[var(--lc-bg-canvas)] text-[var(--lc-ink-primary)]">
       <div className="mx-auto grid w-full max-w-3xl gap-3 px-4 py-4 sm:px-6">
-        {state.status === 'loading' && <p role="status" className="py-6">Preparing the loading plan…</p>}
+        {state.status === 'loading' && <p role="status" className="py-6 text-sm text-[var(--lc-ink-secondary)]">Preparing the loading plan…</p>}
         {state.status === 'error' && (
-          <section role="alert" className="rounded border border-zinc-800 bg-zinc-900 p-4">
-            <h1 className="font-semibold text-white">Loading plan unavailable</h1>
-            <p className="mt-2 text-sm text-zinc-300">{state.message}</p>
-            <a href="/" className="mt-4 inline-flex min-h-12 items-center text-sm font-semibold text-cyan-200 underline">Open LoadCraft 3D</a>
+          <section role="alert" className="rounded-[6px] border border-[var(--lc-border)] bg-[var(--lc-bg-elevated)] p-4">
+            <h1 className="font-semibold">Loading plan unavailable</h1>
+            <p className="mt-2 text-sm text-[var(--lc-ink-secondary)]">{state.message}</p>
+            <a href="/" className="mt-4 inline-flex min-h-12 items-center text-sm font-semibold text-[var(--lc-accent-ink)] underline">
+              Open LoadCraft 3D
+            </a>
           </section>
         )}
         {state.status === 'ready' && (

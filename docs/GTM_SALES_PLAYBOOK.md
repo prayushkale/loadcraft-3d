@@ -32,7 +32,7 @@ Execute in exact order right after the autonomous agent finishes building `loadc
 
 - [ ] **1. Deploy Cloudflare D1 + Worker (`$0` free tier):**
   ```bash
-  cd /Users/prayushkale/projects/sih-money/loadcraft-3d/apps/worker
+  cd <repo-root>/apps/worker
   pnpm exec wrangler login
   pnpm exec wrangler d1 create loadcraft-db
   # Paste returned database_id into apps/worker/wrangler.toml
@@ -164,4 +164,4 @@ Built it so suppliers can open a read-only 3D step-by-step link right on their p
 - **Day 7 Gate (after >= 100 targeted outreaches + 3 community posts):**
   - **If `>= 3` paid checkouts OR `>= 10` real packing lists sent by shippers:** **DOUBLE DOWN.** Buy dedicated `.com`, expand SEO calculator pages (`53ft dry van`, `pallet calculator`, `LCL vs FCL`), build CSV templates for top buyer verticals.
   - **If `0` paid checkouts AND `< 5%` reply rate on 100 outreaches:** Diagnose *before* coding anything new — run 5 live 10-minute feedback calls with local Nagpur transporters/exporters to find whether the friction is **price, missing feature (e.g. LCL cost / GST invoice / mobile capture), or channel**.
-- **Day 14 Gate:** If after fixing the #1 buyer objection and sending another 100 outreaches revenue is still `$0`, freeze `loadcraft-3d` cleanly as an automated SEO asset (it costs `$0/mo` to leave online forever!) and immediately spin up **Project #2** in `/Users/prayushkale/projects/sih-money/`!
+- **Day 14 Gate:** If after fixing the #1 buyer objection and sending another 100 outreaches revenue is still `$0`, freeze `loadcraft-3d` cleanly as an automated SEO asset (it costs `$0/mo` to leave online forever!) and immediately spin up **Project #2**!

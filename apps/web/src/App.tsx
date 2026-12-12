@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useCheckoutClaim } from './components/useCheckoutClaim';
+import AboutGuidesPage from './pages/AboutGuidesPage';
+import CreditsPage from './pages/CreditsPage';
 import PricingPage from './pages/PricingPage';
 import SeoCalculatorPage from './pages/SeoCalculatorPage';
 import StudioPage from './pages/StudioPage';
@@ -28,7 +30,6 @@ function useLocation() {
       if (anchor.origin !== window.location.origin ||
         anchor.protocol !== window.location.protocol) return;
 
-      // Keep native scrolling and history for in-page anchors, including the SEO FAQs.
       if (anchor.pathname === window.location.pathname &&
         anchor.search === window.location.search && anchor.hash &&
         !/(?:^#|&)plan=/.test(anchor.hash)) return;
@@ -59,22 +60,24 @@ export default function App() {
   const path = location.pathname.replace(/\/+$/, '') || '/';
   const viewerMatch = /^\/view\/([^/]+)$/.exec(path);
   const slug = viewerMatch?.[1];
-  const isStudio = !slug && path !== '/pricing' && !seoPaths.has(path);
+  const isStudio = !slug && path !== '/pricing' && path !== '/about' && path !== '/credits' && !seoPaths.has(path);
 
   useEffect(() => {
     if (!slug && !isStudio) return;
     document.querySelector('link[rel="canonical"]')?.remove();
     document.title = slug
       ? 'Warehouse Loading Plan | LoadCraft 3D'
-      : '3D Container & Truck Load Planner | LoadCraft 3D';
+      : 'LoadCraft 3D — Free Open-Source 3D Container, Truck & Tyre Load Planner';
     const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
     if (description) {
       description.content = slug
         ? 'Follow a shared 3D cargo loading plan with step-by-step instructions, a checklist, and a downloadable PDF.'
-        : 'Plan container, truck, and tyre loads in 3D, check axle loads, and export warehouse PDFs with LoadCraft 3D.';
+        : 'Free, MIT open-source 3D container, truck, and tyre load planner with realistic 3D trucks, live tire & axle load overlays, and warehouse PDF export.';
     }
   }, [slug, isStudio]);
 
+  if (path === '/about') return <AboutGuidesPage />;
+  if (path === '/credits') return <CreditsPage />;
   if (path === '/pricing') return <PricingPage />;
   if (slug) {
     const hash = slug === 'local' ? location.hash : '';

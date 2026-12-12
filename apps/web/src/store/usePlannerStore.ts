@@ -33,13 +33,44 @@ import {
   type VehicleRegion,
 } from '@loadcraft/engine';
 import { create } from 'zustand';
+import type { ContainerBodyStyle } from '../three/containerMesh';
+import type { TireLoadViewMode } from '../three/tireLoadOverlay';
+import type { StudioThemeMode } from '../three/ViewportController';
 import { isSupersededError, solveAsync } from '../workers/solverClient';
 
 const LICENSE_STORAGE_KEY = 'loadcraft:license:v1';
 const PROJECTS_STORAGE_KEY = 'loadcraft:saved-projects:v1';
+const THEME_STORAGE_KEY = 'loadcraft:theme:v1';
 const HISTORY_CAP = 100;
 const SOLVE_DEBOUNCE_MS = 120;
 const MAX_SAVED_PROJECTS = 30;
+
+/**
+ * LoadCraft 3D is 100% free & MIT open-source by default.
+ * Anyone who forks the repo to run a paid SaaS can opt in via VITE_MONETIZATION_MODE=saas.
+ */
+export function isSaasMonetizationEnabled(): boolean {
+  return getEnvVar('VITE_MONETIZATION_MODE').toLowerCase() === 'saas';
+}
+
+function readStoredThemeMode(): StudioThemeMode {
+  if (typeof localStorage === 'undefined') return 'daylight';
+  try {
+    const raw = localStorage.getItem(THEME_STORAGE_KEY);
+    return raw === 'night' ? 'night' : 'daylight';
+  } catch {
+    return 'daylight';
+  }
+}
+
+function writeStoredThemeMode(mode: StudioThemeMode): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, mode);
+  } catch {
+    // ignore storage errors
+  }
+}
 
 const PAID_TIERS = new Set<LicenseTier>(['day_pass', 'pro_monthly', 'pro_annual']);
 
@@ -103,6 +134,10 @@ export interface PlannerState {
   playbackSpeed: 1 | 2 | 5;
   colorMode: ColorMode;
   xrayMode: boolean;
+  tireLoadMode: TireLoadViewMode;
+  mountIsoOnTrailer: boolean;
+  bodyStyle: ContainerBodyStyle;
+  themeMode: StudioThemeMode;
   lengthUnit: DisplayLengthUnit;
   weightUnit: DisplayWeightUnit;
   shipmentMeta: ShipmentMeta;
@@ -138,6 +173,10 @@ export interface PlannerActions {
   setWeightUnit: (weightUnit: DisplayWeightUnit) => void;
   setColorMode: (colorMode: ColorMode) => void;
   toggleXray: (force?: boolean) => void;
+  setTireLoadMode: (mode: TireLoadViewMode) => void;
+  setMountIsoOnTrailer: (mounted: boolean) => void;
+  setBodyStyle: (style: ContainerBodyStyle) => void;
+  setThemeMode: (mode: StudioThemeMode) => void;
   setStep: (stepCount: number) => void;
   setPlaying: (isPlaying: boolean) => void;
   setPlaybackSpeed: (speed: 1 | 2 | 5) => void;
@@ -611,6 +650,10 @@ export const usePlannerStore = create<PlannerStore>((set, get) => {
     playbackSpeed: 1,
     colorMode: 'sku',
     xrayMode: false,
+    tireLoadMode: 'axles',
+    mountIsoOnTrailer: true,
+    bodyStyle: 'cutaway',
+    themeMode: readStoredThemeMode(),
     lengthUnit: 'mm',
     weightUnit: 'kg',
     shipmentMeta: {
@@ -1312,6 +1355,23 @@ export const usePlannerStore = create<PlannerStore>((set, get) => {
       set((s) => ({ xrayMode: typeof force === 'boolean' ? force : !s.xrayMode }));
     },
 
+    setTireLoadMode: (tireLoadMode: TireLoadViewMode): void => {
+      set({ tireLoadMode });
+    },
+
+    setMountIsoOnTrailer: (mountIsoOnTrailer: boolean): void => {
+      set({ mountIsoOnTrailer });
+    },
+
+    setBodyStyle: (bodyStyle: ContainerBodyStyle): void => {
+      set({ bodyStyle });
+    },
+
+    setThemeMode: (themeMode: StudioThemeMode): void => {
+      writeStoredThemeMode(themeMode);
+      set({ themeMode });
+    },
+
     setStep: (stepCount: number): void => {
       const state = get();
       const maxSteps =
@@ -1358,6 +1418,9 @@ export const usePlannerStore = create<PlannerStore>((set, get) => {
 
     getEntitlement: (): EntitlementCheckResult => {
       const state = get();
+      if (!isSaasMonetizationEnabled()) {
+        return checkEntitlementGate(state.items, state.options, 'pro_annual');
+      }
       const effectiveTier = getEffectiveLicenseTier(state.license);
       if (effectiveTier === 'free' && state.license.tier !== 'free') {
         // License expired mid-session: clean up state asynchronously
@@ -1663,6 +1726,9 @@ export function selectSelectedPlacedItem(state: PlannerStore): PlacedItem | null
 }
 
 export function selectIsPro(state: PlannerStore): boolean {
+  if (!isSaasMonetizationEnabled()) {
+    return true;
+  }
   return isLicenseActive(state.license);
 }
 
@@ -1692,7 +1758,7 @@ export function useIsPro(): boolean {
 
 export function useEntitlement(): EntitlementCheckResult {
   return usePlannerStore((s) => {
-    const tier = getEffectiveLicenseTier(s.license);
+    const tier = isSaasMonetizationEnabled() ? getEffectiveLicenseTier(s.license) : 'pro_annual';
     try {
       return checkEntitlementGate(s.items, s.options, tier);
     } catch {

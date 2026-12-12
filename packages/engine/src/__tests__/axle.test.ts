@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { computeAxleLoad, computeCenterOfGravity } from '@loadcraft/engine';
+import { computeAxleLoad, computeCenterOfGravity, computeDetailedAxleLoads, getContainerById } from '@loadcraft/engine';
 import type { ContainerSpec, PlacedItem } from '@loadcraft/engine';
 
 const truck: ContainerSpec = {
@@ -74,4 +74,32 @@ test('zero tare and zero axle ratings on an empty custom vehicle produce zero ut
   expect(computeAxleLoad([], container)).toMatchObject({
     totalFrontKg: 0, totalRearKg: 0, frontUtilizationPct: 0, rearUtilizationPct: 0, status: 'safe',
   });
+});
+
+test('computeDetailedAxleLoads conserves gross mass across multi-axle stations and L/R sides', () => {
+  const mega = getContainerById('eu-136m-mega')!;
+  const cargo = [mass(3000, 4000, 620), mass(10000, 6000, 1860)];
+  const detailed = computeDetailedAxleLoads(cargo, mega);
+  expect(detailed.chassisType).toBe('tractor_semitrailer');
+  // Steer + Drive + 3 Tridem trailer axles = 5 stations
+  expect(detailed.stations).toHaveLength(5);
+  const gross = detailed.totalFrontKg + detailed.totalRearKg;
+  const stationSum = detailed.stations.reduce((sum, st) => sum + st.loadKg, 0);
+  expect(stationSum).toBeCloseTo(gross, 3);
+  expect(detailed.leftSideKg + detailed.rightSideKg).toBeCloseTo(gross, 3);
+  for (const st of detailed.stations) {
+    expect(st.leftWheelKg + st.rightWheelKg).toBeCloseTo(st.loadKg, 3);
+  }
+});
+
+test('computeDetailedAxleLoads differentiates 32ft SXL (2 axles), 32ft MXL (3 axles), and ISO trailer toggle', () => {
+  const sxl = getContainerById('in-32ft-sxl')!;
+  const mxl = getContainerById('in-32ft-mxl')!;
+  const iso40 = getContainerById('iso-40ft-hc')!;
+
+  expect(computeDetailedAxleLoads([], sxl).stations).toHaveLength(2);
+  expect(computeDetailedAxleLoads([], mxl).stations).toHaveLength(3);
+  expect(computeDetailedAxleLoads([], iso40, { mountIsoOnTrailer: false }).chassisType).toBe('iso_container');
+  expect(computeDetailedAxleLoads([], iso40, { mountIsoOnTrailer: true }).chassisType).toBe('tractor_semitrailer');
+  expect(computeDetailedAxleLoads([], iso40, { mountIsoOnTrailer: true }).stations).toHaveLength(5);
 });

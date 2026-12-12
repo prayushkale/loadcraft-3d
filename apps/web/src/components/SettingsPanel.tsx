@@ -1,7 +1,7 @@
 import { Building, Crown, FileJson, FolderOpen, ImageUp, Save, Settings2, Sheet, Trash } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { downloadTextFile, exportManifestCsv, exportManifestJson } from '../io/exporters';
-import { selectIsPro, usePlannerStore } from '../store/usePlannerStore';
+import { isSaasMonetizationEnabled, selectIsPro, usePlannerStore } from '../store/usePlannerStore';
 import { useStudio } from './studioContext';
 import { Badge, Button, FieldLabel, Notice, Section, TextField, Toggle } from './ui';
 
@@ -22,6 +22,7 @@ export function SettingsPanel() {
   const savedProjects = usePlannerStore((s) => s.savedProjects);
   const hasResult = usePlannerStore((s) => s.packResult !== null);
   const isPro = usePlannerStore(selectIsPro);
+  const saasMode = isSaasMonetizationEnabled();
   const [projectName, setProjectName] = useState('');
   const [logoError, setLogoError] = useState<string | null>(null);
   const [savedFlash, setSavedFlash] = useState<string | null>(null);
@@ -66,7 +67,7 @@ export function SettingsPanel() {
       <Section title="Packing Rules" icon={<Settings2 size={12} aria-hidden />}>
         <Toggle
           label="Multi-container auto-split"
-          badge={isPro ? null : <ProTag />}
+          badge={saasMode && !isPro ? <ProTag /> : null}
           description="Spawn additional vehicles (up to 10) until every valid item is placed."
           checked={options.multiContainer}
           testId="multi-container-toggle"
@@ -93,7 +94,7 @@ export function SettingsPanel() {
           onChange={(enforceDoorClearance) => store().setOptions({ enforceDoorClearance })}
         />
         <div className="mt-2">
-          <FieldLabel htmlFor="lc-min-support" hint={<span className="lc-num text-zinc-200">{supportPct}%</span>}>
+          <FieldLabel htmlFor="lc-min-support" hint={<span className="lc-num font-semibold text-[var(--ink-primary)]">{supportPct}%</span>}>
             Min base support
           </FieldLabel>
           <input
@@ -109,7 +110,7 @@ export function SettingsPanel() {
             className="lc-range w-full"
             style={{ ['--lc-fill' as string]: `${((supportPct - 60) / 40) * 100}%` }}
           />
-          <div className="lc-num flex justify-between text-[10px] text-zinc-500">
+          <div className="lc-num flex justify-between text-[10px] text-[var(--ink-muted)]">
             <span>60%</span>
             <span>75% default</span>
             <span>100%</span>
@@ -125,10 +126,14 @@ export function SettingsPanel() {
             <TextField label="Company" value={meta.companyName} maxLength={200} onChange={(companyName) => store().setShipmentMeta({ companyName })} testId="company-name-input" />
           </div>
           <div>
-            <FieldLabel hint={isPro ? undefined : 'printed on Pro PDFs'}>Company logo</FieldLabel>
+            <FieldLabel hint={saasMode && !isPro ? 'printed on Pro PDFs' : 'printed on exported PDFs'}>Company logo</FieldLabel>
             <div className="flex items-center gap-2">
-              <div className="flex h-10 w-20 items-center justify-center border border-zinc-700 bg-zinc-950">
-                {meta.logoDataUrl ? <img src={meta.logoDataUrl} alt="Company logo preview" className="max-h-8 max-w-[72px] object-contain" /> : <span className="text-[10px] text-zinc-600">No logo</span>}
+              <div className="flex h-10 w-20 items-center justify-center border border-[var(--border-subtle)] bg-[var(--surface-card)]">
+                {meta.logoDataUrl ? (
+                  <img src={meta.logoDataUrl} alt="Company logo preview" className="max-h-8 max-w-[72px] object-contain" />
+                ) : (
+                  <span className="text-[10px] text-[var(--ink-muted)]">No logo</span>
+                )}
               </div>
               <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="sr-only" aria-label="Upload company logo" data-testid="logo-upload-input" onChange={(e) => onLogo(e.target.files?.[0])} />
               <Button size="sm" variant="outline" onClick={() => fileRef.current?.click()}>
@@ -140,7 +145,7 @@ export function SettingsPanel() {
                 </Button>
               ) : null}
             </div>
-            {logoError ? <p role="alert" className="mt-1 text-[11px] text-red-300">{logoError}</p> : null}
+            {logoError ? <p role="alert" className="mt-1 text-[11px] text-[var(--status-danger)]">{logoError}</p> : null}
           </div>
         </div>
       </Section>
@@ -162,23 +167,23 @@ export function SettingsPanel() {
           </Button>
         </form>
         {savedFlash ? (
-          <p role="status" className="mt-1.5 text-[11px] text-emerald-300">
+          <p role="status" className="mt-1.5 text-[11px] font-medium text-[var(--status-safe)]">
             Saved “{savedFlash}” in this browser.
           </p>
         ) : null}
         {savedProjects.length === 0 ? (
-          <p className="mt-2 text-[11px] text-zinc-500">Projects are stored locally in this browser — nothing is uploaded.</p>
+          <p className="mt-2 text-[11.5px] text-[var(--ink-secondary)]">Projects are stored locally in this browser — nothing is uploaded.</p>
         ) : (
-          <ul className="mt-2 grid gap-1" aria-label="Saved projects">
+          <ul className="mt-2 grid gap-1.5" aria-label="Saved projects">
             {savedProjects.map((p) => (
-              <li key={p.id} className="flex items-center gap-2 border border-zinc-800 bg-zinc-900 px-2 py-1">
+              <li key={p.id} className="flex items-center gap-2 border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1.5">
                 <button type="button" onClick={() => store().loadLocalProject(p.id)} className="min-w-0 flex-1 text-left" data-testid={`load-project-${p.id}`}>
-                  <span className="block truncate text-xs text-zinc-200">{p.name}</span>
-                  <span className="lc-num block text-[10px] text-zinc-500">
+                  <span className="block truncate text-xs font-medium text-[var(--ink-primary)]">{p.name}</span>
+                  <span className="lc-num block text-[10px] text-[var(--ink-muted)]">
                     {new Date(p.savedAt).toLocaleString()} · {p.items.length} SKUs · {p.container.shortName}
                   </span>
                 </button>
-                <button type="button" aria-label={`Delete ${p.name}`} onClick={() => store().deleteLocalProject(p.id)} className="flex h-6 w-6 items-center justify-center text-zinc-500 hover:text-red-300">
+                <button type="button" aria-label={`Delete ${p.name}`} onClick={() => store().deleteLocalProject(p.id)} className="flex h-7 w-7 items-center justify-center text-[var(--ink-muted)] hover:text-[var(--status-danger)]">
                   <Trash size={12} aria-hidden />
                 </button>
               </li>
@@ -187,7 +192,7 @@ export function SettingsPanel() {
         )}
       </Section>
 
-      <Section title="Coordinate Export" icon={<FileJson size={12} aria-hidden />} actions={isPro ? null : <ProTag />}>
+      <Section title="Coordinate Export" icon={<FileJson size={12} aria-hidden />} actions={saasMode && !isPro ? <ProTag /> : null}>
         <div className="grid grid-cols-2 gap-2">
           <Button size="sm" variant="outline" disabled={!hasResult} onClick={() => exportData('json')} testId="export-json-btn">
             <FileJson size={13} aria-hidden /> JSON
@@ -196,11 +201,15 @@ export function SettingsPanel() {
             <Sheet size={13} aria-hidden /> CSV
           </Button>
         </div>
-        {!isPro ? (
+        {saasMode && !isPro ? (
           <div className="mt-2">
             <Notice tone="neutral">Exact placement coordinates (mm) for WMS / ERP hand-off are included with any paid plan.</Notice>
           </div>
-        ) : null}
+        ) : (
+          <p className="mt-2 text-[11px] text-[var(--ink-secondary)]">
+            Export exact placement coordinates (mm) and orientations for WMS / ERP integration — free with no limits.
+          </p>
+        )}
       </Section>
     </div>
   );

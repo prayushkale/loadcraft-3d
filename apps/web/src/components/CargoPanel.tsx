@@ -11,7 +11,7 @@ import {
 import { Box, ChevronDown, Crown, Cylinder, Disc3, Download, FileSpreadsheet, Minus, Package, Pencil, Plus, Trash, TriangleExclamationPoint } from 'lucide-react';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { CARGO_COLOR_PALETTE } from '../io/importers';
-import { selectIsPro, usePlannerStore } from '../store/usePlannerStore';
+import { isSaasMonetizationEnabled, selectIsPro, usePlannerStore } from '../store/usePlannerStore';
 import { useStudio, useUnits } from './studioContext';
 import { FREE_TIER_BANNER_COPY, wouldExceedFreeTier } from './studioLogic';
 import { Badge, Button, FieldLabel, NumberField, Notice, Section, Segmented, SelectField, TextField, Toggle, cx } from './ui';
@@ -134,11 +134,11 @@ function CargoForm({
             data-testid={mode === 'add' ? 'cargo-sku-input' : undefined}
             value={d.sku}
             onChange={(e) => set({ sku: e.target.value })}
-            className="lc-num h-8 w-full border border-zinc-700 bg-zinc-950 px-2 text-[13px] text-zinc-100 hover:border-zinc-600 focus:border-cyan-400 focus:outline-none"
+            className="lc-num h-8 w-full rounded-[4px] border border-[var(--lc-border)] bg-[var(--lc-bg-elevated)] px-2 text-base text-[var(--lc-ink-primary)] hover:border-[var(--lc-border-strong)] focus:border-[var(--lc-accent)] focus:outline-none sm:text-[13px]"
           />
         </div>
         <TextField label="Name" value={d.name} onChange={(name) => set({ name })} placeholder="Description" testId={mode === 'add' ? 'cargo-name-input' : undefined} />
-        <label className="relative block h-8 w-8 cursor-pointer border border-zinc-700" title="SKU colour" style={{ backgroundColor: d.color }}>
+        <label className="relative block h-8 w-8 cursor-pointer rounded-[4px] border border-[var(--lc-border-strong)]" title="SKU colour" style={{ backgroundColor: d.color }}>
           <span className="sr-only">SKU colour</span>
           <input type="color" value={d.color} onChange={(e) => set({ color: e.target.value })} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
         </label>
@@ -165,13 +165,13 @@ function CargoForm({
         type="button"
         aria-expanded={showConstraints}
         onClick={() => setShowConstraints((s) => !s)}
-        className="flex items-center gap-1 self-start text-[11px] font-medium uppercase tracking-wide text-zinc-400 hover:text-zinc-200"
+        className="flex items-center gap-1 self-start text-[11px] font-medium uppercase tracking-wide text-[var(--lc-ink-secondary)] hover:text-[var(--lc-ink-primary)]"
       >
         <ChevronDown size={12} className={cx('transition-transform', !showConstraints && '-rotate-90')} aria-hidden />
         Constraints
       </button>
       {showConstraints ? (
-        <div className="grid gap-1 border-l border-zinc-800 pl-2.5">
+        <div className="grid gap-1 border-l border-[var(--lc-border)] pl-2.5">
           <SelectField label="Orientation" value={d.orientation} onChange={(orientation) => set({ orientation })} options={ORIENTATIONS} />
           {d.shape === 'tyre' ? (
             <SelectField label="Tyre pattern" value={d.tyrePattern ?? 'auto'} onChange={(tyrePattern) => set({ tyrePattern })} options={TYRE_PATTERNS} testId={mode === 'add' ? 'cargo-tyre-pattern' : undefined} />
@@ -204,7 +204,7 @@ function CargoForm({
       ) : null}
 
       {error ? (
-        <p role="alert" className="text-[11px] text-red-300">
+        <p role="alert" className="text-[11px] font-medium text-[var(--lc-danger)]">
           {error}
         </p>
       ) : null}
@@ -236,14 +236,14 @@ export function CargoPanel() {
   const unplaced = usePlannerStore((s) => s.packResult?.unplaced);
   const isPro = usePlannerStore(selectIsPro);
   const isDemoPreset = usePlannerStore((s) => s.activePresetId !== null);
+  const saasMode = isSaasMonetizationEnabled();
   const { len, wt } = useUnits();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formKey, setFormKey] = useState(0);
   const [attemptedOverLimit, setAttemptedOverLimit] = useState(false);
 
   const entitlement = useMemo(() => usePlannerStore.getState().getEntitlement(), [items, options, license]);
-  // Soft upsell only after the user goes past the limit themselves — never on the untouched built-in demo.
-  const showFreeBanner = !isPro && (attemptedOverLimit || (!entitlement.allowed && !isDemoPreset));
+  const showFreeBanner = saasMode && !isPro && (attemptedOverLimit || (!entitlement.allowed && !isDemoPreset));
   const totalQty = items.reduce((s, i) => s + i.quantity, 0);
   const totalKg = items.reduce((s, i) => s + i.quantity * i.weightKg, 0);
   const unplacedById = useMemo(() => {
@@ -253,7 +253,7 @@ export function CargoPanel() {
   }, [unplaced]);
 
   const upsert = (item: CargoItemInput) => {
-    if (!isPro && wouldExceedFreeTier(items, item)) setAttemptedOverLimit(true);
+    if (saasMode && !isPro && wouldExceedFreeTier(items, item)) setAttemptedOverLimit(true);
     usePlannerStore.getState().upsertItem(item);
   };
 
@@ -282,7 +282,7 @@ export function CargoPanel() {
             href="/sample-manifest.csv"
             download="loadcraft-sample-manifest.csv"
             data-testid="download-sample-csv"
-            className="inline-flex h-7 items-center justify-center gap-1.5 border border-zinc-700 text-xs text-zinc-300 hover:border-zinc-500 hover:text-white"
+            className="inline-flex h-7 items-center justify-center gap-1.5 rounded-[4px] border border-[var(--lc-border)] bg-[var(--lc-bg-elevated)] text-xs font-medium text-[var(--lc-ink-secondary)] hover:border-[var(--lc-border-strong)] hover:text-[var(--lc-ink-primary)]"
           >
             <Download size={13} aria-hidden /> Sample CSV
           </a>
@@ -302,7 +302,7 @@ export function CargoPanel() {
             }
           >
             {FREE_TIER_BANNER_COPY}
-            <span className="mt-0.5 block text-amber-200/70">
+            <span className="mt-0.5 block opacity-80">
               You can keep previewing — currently {entitlement.skuCount} SKUs / {entitlement.totalItems} items.
             </span>
           </Notice>
@@ -319,19 +319,19 @@ export function CargoPanel() {
               onClick={() => {
                 if (window.confirm('Remove all cargo from this plan? You can undo with Ctrl+Z.')) usePlannerStore.getState().clearItems();
               }}
-              className="text-[11px] text-zinc-500 hover:text-red-300"
+              className="text-[11px] text-[var(--lc-ink-muted)] hover:text-[var(--lc-danger)]"
             >
               Clear all
             </button>
           ) : null
         }
       >
-        <p className="lc-num mb-2 text-[11px] text-zinc-400">
+        <p className="lc-num mb-2 text-[11px] text-[var(--lc-ink-secondary)]">
           {totalQty.toLocaleString('en-US')} units · {wt(totalKg)}
         </p>
         {items.length === 0 ? (
-          <div className="border border-dashed border-zinc-700 px-3 py-6 text-center text-xs text-zinc-500">
-            No cargo yet. Add a SKU above or paste rows from Excel with <span className="text-zinc-300">Bulk Import</span>.
+          <div className="rounded-[4px] border border-dashed border-[var(--lc-border-strong)] px-3 py-6 text-center text-xs text-[var(--lc-ink-muted)]">
+            No cargo yet. Add a SKU above or paste rows from Excel with <span className="font-medium text-[var(--lc-ink-primary)]">Bulk Import</span>.
           </div>
         ) : (
           <ul className="grid gap-1.5" aria-label="Cargo SKUs">
@@ -339,15 +339,15 @@ export function CargoPanel() {
               const missing = unplacedById.get(item.id) ?? 0;
               const round = item.shape === 'cylinder' || item.shape === 'tyre';
               return (
-                <li key={item.id} data-testid={`sku-card-${item.id}`} className="border border-zinc-800 bg-zinc-900">
+                <li key={item.id} data-testid={`sku-card-${item.id}`} className="overflow-hidden rounded-[4px] border border-[var(--lc-border)] bg-[var(--lc-bg-elevated)]">
                   <div className="flex items-stretch">
-                    <span aria-hidden className="w-1 shrink-0" style={{ backgroundColor: item.color }} />
+                    <span aria-hidden className="w-1.5 shrink-0" style={{ backgroundColor: item.color }} />
                     <div className="min-w-0 flex-1 px-2 py-1.5">
                       <div className="flex items-center gap-1.5">
-                        <span className="lc-num truncate text-xs font-semibold text-zinc-100">{item.sku}</span>
-                        <span className="truncate text-[11px] text-zinc-400">{item.name !== item.sku ? item.name : ''}</span>
+                        <span className="lc-num truncate text-xs font-semibold text-[var(--lc-ink-primary)]">{item.sku}</span>
+                        <span className="truncate text-[11px] text-[var(--lc-ink-secondary)]">{item.name !== item.sku ? item.name : ''}</span>
                       </div>
-                      <div className="lc-num mt-0.5 text-[10.5px] text-zinc-500">
+                      <div className="lc-num mt-0.5 text-[10.5px] text-[var(--lc-ink-muted)]">
                         {round ? `Ø${len(item.lengthMm)} × ${len(item.heightMm)}` : `${len(item.lengthMm)} × ${len(item.widthMm)} × ${len(item.heightMm)}`} · {wt(item.weightKg)}
                       </div>
                       <div className="mt-1 flex flex-wrap gap-1">
@@ -364,29 +364,29 @@ export function CargoPanel() {
                       </div>
                     </div>
                     <div className="flex shrink-0 flex-col items-end justify-between gap-1 px-1.5 py-1.5">
-                      <div className="flex items-center border border-zinc-700">
-                        <button type="button" aria-label={`Decrease ${item.sku} quantity`} data-testid={`qty-minus-${item.id}`} disabled={item.quantity <= 1} onClick={() => setQty(item, item.quantity - 1)} className="flex h-6 w-6 items-center justify-center text-zinc-400 hover:bg-zinc-800 hover:text-white disabled:opacity-30">
+                      <div className="flex items-center rounded-[4px] border border-[var(--lc-border)] bg-[var(--lc-bg-panel)]">
+                        <button type="button" aria-label={`Decrease ${item.sku} quantity`} data-testid={`qty-minus-${item.id}`} disabled={item.quantity <= 1} onClick={() => setQty(item, item.quantity - 1)} className="flex h-6 w-6 items-center justify-center text-[var(--lc-ink-secondary)] hover:bg-[var(--lc-bg-subtle)] hover:text-[var(--lc-ink-primary)] disabled:opacity-30">
                           <Minus size={11} aria-hidden />
                         </button>
-                        <span className="lc-num min-w-8 border-x border-zinc-700 px-1 text-center text-xs text-zinc-100" aria-label={`${item.quantity} units`}>
+                        <span className="lc-num min-w-8 border-x border-[var(--lc-border)] px-1 text-center text-xs text-[var(--lc-ink-primary)]" aria-label={`${item.quantity} units`}>
                           {item.quantity}
                         </span>
-                        <button type="button" aria-label={`Increase ${item.sku} quantity`} data-testid={`qty-plus-${item.id}`} onClick={() => setQty(item, item.quantity + 1)} className="flex h-6 w-6 items-center justify-center text-zinc-400 hover:bg-zinc-800 hover:text-white">
+                        <button type="button" aria-label={`Increase ${item.sku} quantity`} data-testid={`qty-plus-${item.id}`} onClick={() => setQty(item, item.quantity + 1)} className="flex h-6 w-6 items-center justify-center text-[var(--lc-ink-secondary)] hover:bg-[var(--lc-bg-subtle)] hover:text-[var(--lc-ink-primary)]">
                           <Plus size={11} aria-hidden />
                         </button>
                       </div>
                       <div className="flex items-center">
-                        <button type="button" aria-label={`Edit ${item.sku}`} aria-expanded={editingId === item.id} data-testid={`edit-sku-${item.id}`} onClick={() => setEditingId(editingId === item.id ? null : item.id)} className="flex h-6 w-6 items-center justify-center text-zinc-500 hover:text-cyan-300">
+                        <button type="button" aria-label={`Edit ${item.sku}`} aria-expanded={editingId === item.id} data-testid={`edit-sku-${item.id}`} onClick={() => setEditingId(editingId === item.id ? null : item.id)} className="flex h-6 w-6 items-center justify-center text-[var(--lc-ink-muted)] hover:text-[var(--lc-accent-ink)]">
                           <Pencil size={12} aria-hidden />
                         </button>
-                        <button type="button" aria-label={`Remove ${item.sku}`} data-testid={`remove-sku-${item.id}`} onClick={() => usePlannerStore.getState().removeItem(item.id)} className="flex h-6 w-6 items-center justify-center text-zinc-500 hover:text-red-300">
+                        <button type="button" aria-label={`Remove ${item.sku}`} data-testid={`remove-sku-${item.id}`} onClick={() => usePlannerStore.getState().removeItem(item.id)} className="flex h-6 w-6 items-center justify-center text-[var(--lc-ink-muted)] hover:text-[var(--lc-danger)]">
                           <Trash size={12} aria-hidden />
                         </button>
                       </div>
                     </div>
                   </div>
                   {editingId === item.id ? (
-                    <div className="border-t border-zinc-800 bg-zinc-950/50 p-2">
+                    <div className="border-t border-[var(--lc-border)] bg-[var(--lc-bg-panel)] p-2">
                       <CargoForm
                         mode="edit"
                         initial={item}

@@ -1,6 +1,6 @@
 # LoadCraft 3D — Live Build Status
 
-- **Updated:** 2026-12-11T07:23:52.522Z
+- **Updated:** 2026-12-11T07:24:02.359Z
 - **Active Wave:** Wave 7
 - **Tasks:** 21 done · 0 running · 1 failed (22 tracked)
 - **Live App Preview:** http://localhost:5173
@@ -28,7 +28,7 @@
 | W4 | `W4D-fix` | **DONE** | `claude/opus` | high | 215.0s | 1,04,429 / 22,326 | $1.7679 | Completed in 215s |
 | W5 | `W5-commit` | **DONE** | `script/git-commit-0tok` | 0-token | 0.2s | 0 / 0 | $0.0000 | Committed 9e1752a: fix(web): fresh canvas per 3D controller (StrictMode/HMR context loss); docs: payments handoff |
 | W6 | `W6-commit` | **DONE** | `script/git-commit-0tok` | 0-token | 0.2s | 0 / 0 | $0.0000 | Committed a419007: chore(deploy): deploy to load.prayush.dev (Pages + Worker + D1), update handoff |
-| W7 | `W7-commit` | **DONE** | `script/git-commit-0tok` | 0-token | 0.2s | 0 / 0 | $0.0000 | Committed f87ae88: docs: README, usage report snapshot |
+| W7 | `W7-commit` | **DONE** | `script/git-commit-0tok` | 0-token | 0.2s | 0 / 0 | $0.0000 | Committed 3ab10e4: chore: final ledger sync |
 
 ## Recent Orchestrator Events
 

@@ -43,7 +43,12 @@ export function TyreCompareCard({ load }: { load: ContainerLoadResult | null }) 
           data-testid="tyre-pattern-auto"
           aria-pressed={selected === 'auto'}
           onClick={() => apply('auto')}
-          className={cx('h-6 border px-1.5 text-[10.5px]', selected === 'auto' ? 'border-cyan-500 bg-cyan-950 text-cyan-200' : 'border-zinc-700 text-zinc-400 hover:text-white')}
+          className={cx(
+            'h-6 rounded-[4px] border px-1.5 text-[10.5px] font-medium transition-colors',
+            selected === 'auto'
+              ? 'border-[var(--lc-accent)] bg-[var(--lc-accent-soft)] text-[var(--lc-accent-ink)]'
+              : 'border-[var(--lc-border)] bg-[var(--lc-bg-elevated)] text-[var(--lc-ink-secondary)] hover:border-[var(--lc-border-strong)] hover:text-[var(--lc-ink-primary)]',
+          )}
         >
           Auto-best
         </button>
@@ -63,30 +68,32 @@ export function TyreCompareCard({ load }: { load: ContainerLoadResult | null }) 
               aria-pressed={isSelected}
               onClick={() => apply(p.value)}
               className={cx(
-                'grid grid-cols-[1fr_auto] items-center gap-x-2 border px-2 py-1.5 text-left transition-colors',
-                isSelected ? 'border-cyan-500 bg-cyan-950/40' : 'border-zinc-800 bg-zinc-900 hover:border-zinc-600',
+                'grid grid-cols-[1fr_auto] items-center gap-x-2 rounded-[4px] border px-2 py-1.5 text-left transition-colors',
+                isSelected
+                  ? 'border-[var(--lc-accent)] bg-[var(--lc-accent-soft)]'
+                  : 'border-[var(--lc-border)] bg-[var(--lc-bg-elevated)] hover:border-[var(--lc-border-strong)]',
               )}
             >
               <span className="min-w-0">
-                <span className="flex items-center gap-1.5 text-xs font-medium text-zinc-100">
+                <span className="flex items-center gap-1.5 text-xs font-medium text-[var(--lc-ink-primary)]">
                   {p.label}
                   {isBest ? <Badge tone="safe">Best</Badge> : null}
                   {used === p.value ? <Badge tone="accent">In 3D</Badge> : null}
                 </span>
-                <span className="block truncate text-[10.5px] text-zinc-500">{p.hint}</span>
+                <span className="block truncate text-[10.5px] text-[var(--lc-ink-muted)]">{p.hint}</span>
               </span>
               <span className="lc-num text-right">
-                <span className="block text-sm font-semibold text-white">{c ? c.placedCount : '—'}</span>
-                <span className="block text-[10px] text-zinc-500">
+                <span className="block text-sm font-semibold text-[var(--lc-ink-primary)]">{c ? c.placedCount : '—'}</span>
+                <span className="block text-[10px] text-[var(--lc-ink-muted)]">
                   {c ? `${formatPct(c.volumeUtilizationPct, 0)} vol` : 'tyres'}
-                  {gain > 0 ? <span className="text-emerald-300"> · +{gain}</span> : null}
+                  {gain > 0 ? <span className="text-[var(--lc-safe)]"> · +{gain}</span> : null}
                 </span>
               </span>
             </button>
           );
         })}
       </div>
-      <p className="lc-num mt-2 text-[10.5px] text-zinc-500">
+      <p className="lc-num mt-2 text-[10.5px] text-[var(--lc-ink-muted)]">
         {comparisons.length > 0
           ? `${totalTyres} tyres requested. Counts show how many fit this vehicle with each pattern.`
           : 'Pattern comparison appears after the tyre solver runs for this vehicle.'}

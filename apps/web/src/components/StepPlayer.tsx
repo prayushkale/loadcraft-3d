@@ -23,7 +23,6 @@ export function StepPlayer() {
   const [mode, setMode] = useState<StepMode>('group');
   const total = load?.placed.length ?? 0;
 
-  // Playback clock: the store holds the scrubber position, this component advances it.
   useEffect(() => {
     if (!isPlaying) return;
     const id = window.setInterval(() => {
@@ -63,26 +62,37 @@ export function StepPlayer() {
 
   return (
     <div className="pointer-events-none absolute inset-x-3 bottom-3 z-10 flex justify-center">
-      <div className="pointer-events-auto w-full max-w-[680px] border border-zinc-700/80 bg-zinc-950/90 backdrop-blur-sm" role="region" aria-label="Loading sequence player">
-        <div className="flex min-h-9 items-center gap-2 border-b border-zinc-800 px-3 py-1.5 text-xs" aria-live="polite">
+      <div
+        style={{ boxShadow: 'var(--shadow-hud)' }}
+        className="pointer-events-auto w-full max-w-[680px] border border-[var(--border-subtle)] bg-[var(--surface-hud)] backdrop-blur-sm"
+        role="region"
+        aria-label="Loading sequence player"
+      >
+        <div className="flex min-h-9 items-center gap-2 border-b border-[var(--border-subtle)] px-3 py-1.5 text-xs" aria-live="polite">
           {group ? (
             <>
               <span aria-hidden className="h-2.5 w-2.5 shrink-0" style={{ backgroundColor: group.color }} />
-              <span className="lc-num shrink-0 font-semibold text-cyan-300">
+              <span className="lc-num shrink-0 font-semibold text-[var(--accent-primary)]">
                 Step {markerIdx + 1}/{markers.length}
               </span>
-              <span className="min-w-0 line-clamp-2 break-words text-zinc-200" data-testid="step-instruction" title={group.instructionText}>
+              <span className="min-w-0 line-clamp-2 break-words text-[var(--ink-primary)]" data-testid="step-instruction" title={group.instructionText}>
                 {group.instructionText}
               </span>
             </>
           ) : (
-            <span className="text-zinc-400" data-testid="step-instruction">
+            <span className="text-[var(--ink-secondary)]" data-testid="step-instruction">
               {disabled ? 'Nothing placed yet — add cargo to see the loading sequence.' : 'Empty vehicle. Press play to watch the loading sequence.'}
             </span>
           )}
         </div>
-        <div className="flex items-center gap-2 px-2 py-1.5">
-          <button type="button" aria-label="Previous step" onClick={() => stepBy(-1)} disabled={disabled || current === 0} className="flex h-7 w-7 items-center justify-center text-zinc-300 hover:bg-zinc-800 hover:text-white disabled:opacity-30">
+        <div className="flex items-center gap-2 px-2.5 py-1.5">
+          <button
+            type="button"
+            aria-label="Previous step"
+            onClick={() => stepBy(-1)}
+            disabled={disabled || current === 0}
+            className="flex h-8 w-8 items-center justify-center text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink-primary)] disabled:opacity-30"
+          >
             <SkipBack size={13} aria-hidden />
           </button>
           <button
@@ -92,11 +102,17 @@ export function StepPlayer() {
             aria-pressed={isPlaying}
             onClick={togglePlay}
             disabled={disabled}
-            className="flex h-8 w-8 items-center justify-center bg-cyan-400 text-cyan-950 hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex h-8 w-8 items-center justify-center bg-[var(--accent-primary)] text-[var(--accent-ink)] hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-40"
           >
             {isPlaying ? <Pause size={14} aria-hidden /> : <Play size={14} aria-hidden className="translate-x-px" />}
           </button>
-          <button type="button" aria-label="Next step" onClick={() => stepBy(1)} disabled={disabled || current >= total} className="flex h-7 w-7 items-center justify-center text-zinc-300 hover:bg-zinc-800 hover:text-white disabled:opacity-30">
+          <button
+            type="button"
+            aria-label="Next step"
+            onClick={() => stepBy(1)}
+            disabled={disabled || current >= total}
+            className="flex h-8 w-8 items-center justify-center text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink-primary)] disabled:opacity-30"
+          >
             <SkipForward size={13} aria-hidden />
           </button>
 
@@ -121,11 +137,11 @@ export function StepPlayer() {
             className="lc-range min-w-0 flex-1"
             style={{ ['--lc-fill' as string]: `${fillPct}%` }}
           />
-          <span className="lc-num w-[68px] shrink-0 text-right text-[11px] text-zinc-300" data-testid="step-counter">
+          <span className="lc-num w-[68px] shrink-0 text-right text-[11px] font-medium text-[var(--ink-primary)]" data-testid="step-counter">
             {current}/{total}
           </span>
 
-          <div role="group" aria-label="Playback speed" className="flex border border-zinc-700">
+          <div role="group" aria-label="Playback speed" className="flex border border-[var(--border-subtle)] bg-[var(--surface-card)]">
             {SPEEDS.map((sp) => (
               <button
                 key={sp}
@@ -133,13 +149,17 @@ export function StepPlayer() {
                 aria-pressed={speed === sp}
                 data-testid={`speed-${sp}x`}
                 onClick={() => usePlannerStore.getState().setPlaybackSpeed(sp)}
-                className={cx('lc-num h-6 px-1.5 text-[10.5px]', speed === sp ? 'bg-zinc-100 text-zinc-950' : 'text-zinc-400 hover:text-white', sp !== 1 && 'border-l border-zinc-700')}
+                className={cx(
+                  'lc-num h-7 px-1.5 text-[10.5px]',
+                  speed === sp ? 'bg-[var(--ink-primary)] font-semibold text-[var(--surface-card)]' : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]',
+                  sp !== 1 && 'border-l border-[var(--border-subtle)]',
+                )}
               >
                 {sp}x
               </button>
             ))}
           </div>
-          <div role="group" aria-label="Step granularity" className="hidden border border-zinc-700 sm:flex">
+          <div role="group" aria-label="Step granularity" className="hidden border border-[var(--border-subtle)] bg-[var(--surface-card)] sm:flex">
             {(['group', 'item'] as const).map((m) => (
               <button
                 key={m}
@@ -147,7 +167,11 @@ export function StepPlayer() {
                 aria-pressed={mode === m}
                 data-testid={`step-mode-${m}`}
                 onClick={() => setMode(m)}
-                className={cx('h-6 px-1.5 text-[10.5px]', mode === m ? 'bg-zinc-100 text-zinc-950' : 'text-zinc-400 hover:text-white', m === 'item' && 'border-l border-zinc-700')}
+                className={cx(
+                  'h-7 px-2 text-[10.5px]',
+                  mode === m ? 'bg-[var(--ink-primary)] font-semibold text-[var(--surface-card)]' : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]',
+                  m === 'item' && 'border-l border-[var(--border-subtle)]',
+                )}
               >
                 {m === 'group' ? 'By step' : 'By item'}
               </button>

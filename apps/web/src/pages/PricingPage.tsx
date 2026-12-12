@@ -1,9 +1,9 @@
+import { Check, Truck } from 'lucide-react';
 import { useEffect, useState, type FormEvent, type ReactElement } from 'react';
-import { usePlannerStore } from '../store/usePlannerStore';
+import { isSaasMonetizationEnabled, usePlannerStore } from '../store/usePlannerStore';
 import '../components/studio.css';
 
-// Placeholder host: replace `loadcraft3d.example` with the real production origin at deploy.
-const SITE_ORIGIN = 'https://loadcraft3d.example';
+const SITE_ORIGIN = 'https://load.prayush.dev';
 
 type Currency = 'USD' | 'INR';
 type PaidTier = 'day_pass' | 'pro_monthly' | 'pro_annual';
@@ -18,7 +18,6 @@ interface PlanSpec {
   accent: boolean;
 }
 
-// Plan order and prices are locked by docs/SPEC.md §7.1 and docs/GTM_SALES_PLAYBOOK.md.
 const PLANS: readonly PlanSpec[] = [
   {
     tier: 'free',
@@ -54,14 +53,13 @@ const PLANS: readonly PlanSpec[] = [
   },
 ];
 
-// Exact feature gates from docs/SPEC.md §7.1.
 const FEATURE_ROWS: ReadonlyArray<{ label: string; values: Record<PlanTier, string> }> = [
   {
-    label: 'All 19+ ISO & Indian vehicles + custom',
+    label: 'All 19+ ISO & Indian vehicles + 3D cabs',
     values: { free: 'Yes', day_pass: 'Yes', pro_monthly: 'Yes', pro_annual: 'Yes' },
   },
   {
-    label: 'Interactive 3D + step player + axle / CoG',
+    label: 'Interactive 3D + step player + 3D tire & axle loads',
     values: { free: 'Yes', day_pass: 'Yes', pro_monthly: 'Yes', pro_annual: 'Yes' },
   },
   {
@@ -108,27 +106,11 @@ const FEATURE_ROWS: ReadonlyArray<{ label: string; values: Record<PlanTier, stri
 const FAQ: ReadonlyArray<{ q: string; a: string }> = [
   {
     q: 'Do I need an account to try LoadCraft 3D?',
-    a: 'No. The planner runs in your browser with no signup. Free mode works without any account.',
+    a: 'No. The planner runs in your browser with no signup.',
   },
   {
-    q: 'What does the Day Pass cover?',
-    a: 'A Day Pass unlocks the paid features for 24 hours from activation: unlimited SKUs up to 2,500 items, up to 10 containers, full bulk import, the multi-page unwatermarked PDF, and short 30-day share links.',
-  },
-  {
-    q: 'What is the difference between Pro Monthly and Pro Annual?',
-    a: 'Both include the same features. Pro adds custom company branding on PDFs, saved templates, and share links that last one year. Monthly is billed per month; Annual is billed once per year.',
-  },
-  {
-    q: 'How do I activate a license key?',
-    a: 'Paste the key into the license box on this page and press Activate. A valid key unlocks your plan on this browser. If you bought a plan, the app can also unlock automatically after checkout.',
-  },
-  {
-    q: 'Which currency will I be charged in?',
-    a: 'Use the USD / INR toggle to pick a price list. The checkout page shows the final amount before you pay.',
-  },
-  {
-    q: 'What if the checkout service is unreachable?',
-    a: 'The planner still works in Free mode. You can retry checkout later or paste a license key once you have one.',
+    q: 'Can I self-host and monetize LoadCraft 3D commercially?',
+    a: 'Yes. LoadCraft 3D is MIT-licensed. You may self-host it free for your team, integrate it into internal tools, or turn on VITE_MONETIZATION_MODE=saas to sell Day Passes and Pro subscriptions.',
   },
 ];
 
@@ -185,19 +167,23 @@ async function startCheckout(tier: PaidTier, currency: Currency): Promise<Checko
 }
 
 export default function PricingPage(): ReactElement {
+  const saasMode = isSaasMonetizationEnabled();
+  const themeMode = usePlannerStore((s) => s.themeMode);
   const [currency, setCurrency] = useState<Currency>('USD');
   const [licenseInput, setLicenseInput] = useState('');
   const [licenseStatus, setLicenseStatus] = useState<{ ok: boolean; message: string } | null>(null);
   const [checkout, setCheckout] = useState<CheckoutState>({ kind: 'idle' });
 
   useEffect(() => {
-    const title = 'LoadCraft 3D Pricing — Day Pass from $9 / ₹499';
-    const description =
-      'Simple LoadCraft 3D pricing: free planning, a $9 / ₹499 24-hour Day Pass, Pro Monthly at $29 / ₹1,999, and Pro Annual at $249 / ₹16,999.';
-    document.title = title;
-    setMeta('description', description);
+    document.title = saasMode ? 'LoadCraft 3D Pricing' : '100% Free & MIT Open Source | LoadCraft 3D';
+    setMeta(
+      'description',
+      saasMode
+        ? 'LoadCraft 3D self-hosted SaaS pricing tiers.'
+        : 'LoadCraft 3D is 100% free and MIT open source — unlimited SKUs, multi-container split, 3D tire loads, and unwatermarked PDFs unlocked for everyone.',
+    );
     setCanonical(`${SITE_ORIGIN}/pricing`);
-  }, []);
+  }, [saasMode]);
 
   async function onActivate(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
@@ -222,142 +208,196 @@ export default function PricingPage(): ReactElement {
   }
 
   return (
-    <div className="lc-studio min-h-dvh bg-zinc-950 text-zinc-200">
-      <header className="border-b border-zinc-800 bg-zinc-900">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
-          <a href="/" className="text-sm font-semibold text-zinc-100 hover:text-white">
-            LoadCraft 3D
+    <div data-theme={themeMode} className="lc-studio min-h-dvh bg-[var(--lc-bg-canvas)] text-[var(--lc-ink-primary)]">
+      <header className="border-b border-[var(--lc-border)] bg-[var(--lc-bg-elevated)]">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3">
+          <a href="/" className="flex items-center gap-2 text-sm font-semibold text-[var(--lc-ink-primary)]">
+            <span className="flex h-6 w-6 items-center justify-center rounded-[4px] bg-[var(--lc-accent)] text-white">
+              <Truck size={14} aria-hidden />
+            </span>
+            <span className="font-['Space_Grotesk',sans-serif] text-base font-bold">LoadCraft 3D</span>
           </a>
-          <a href="/" className="text-sm text-amber-300 hover:text-amber-200">
-            Open the planner
-          </a>
+          <nav className="flex items-center gap-4 text-xs font-medium">
+            <a href="/about" className="text-[var(--lc-ink-secondary)] hover:text-[var(--lc-ink-primary)]">About &amp; Guides</a>
+            <a href="/" className="rounded-[4px] bg-[var(--lc-accent)] px-3 py-1.5 font-semibold text-white">
+              Open 3D Studio
+            </a>
+          </nav>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-10">
-        <section className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div>
-            <h1 className="text-2xl font-semibold text-white md:text-3xl">Pricing</h1>
-            <p className="mt-2 max-w-2xl text-sm text-zinc-400">
-              Plan container and truck loads for free. Pay only for the days you need the full toolset.
-            </p>
-          </div>
-          <div role="group" aria-label="Currency" data-testid="currency-toggle" className="inline-flex border border-zinc-700">
-            {(['USD', 'INR'] as const).map((c) => (
-              <button
-                key={c}
-                type="button"
-                aria-pressed={currency === c}
-                onClick={() => setCurrency(c)}
-                className={`lc-num px-4 py-2 text-sm ${currency === c ? 'bg-zinc-100 text-zinc-950' : 'text-zinc-300 hover:bg-zinc-800'}`}
-              >
-                {c}
-              </button>
-            ))}
-          </div>
-        </section>
+      <main className="mx-auto max-w-6xl px-5 py-12">
+        {!saasMode ? (
+          <>
+            <section className="max-w-3xl">
+              <p className="lc-num text-xs font-semibold uppercase tracking-[0.14em] text-[var(--lc-safe)]">NOT-FOR-PROFIT · MIT LICENSE</p>
+              <h1 className="mt-2 font-['Space_Grotesk',sans-serif] text-3xl font-bold tracking-tight sm:text-4xl">
+                100% Free &amp; Open Source — Every Feature Unlocked
+              </h1>
+              <p className="mt-3 text-base text-[var(--lc-ink-secondary)]">
+                This public instance of LoadCraft 3D has zero paywalls, zero watermarks, and zero account requirements. Anyone can use it freely —
+                and anyone can fork it under the MIT License to self-host or monetize their own version.
+              </p>
+            </section>
 
-        <section aria-label="Plans" className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {PLANS.map((plan) => {
-            const paid = plan.tier !== 'free';
-            const busy = checkout.kind === 'busy' && paid && checkout.tier === plan.tier;
-            return (
-              <article
-                key={plan.tier}
-                className={`flex flex-col border bg-zinc-900 p-5 ${plan.accent ? 'border-amber-400' : 'border-zinc-800'}`}
-              >
-                <h2 className="text-base font-semibold text-white">{plan.name}</h2>
-                <p className="mt-1 text-xs text-zinc-500">{plan.blurb}</p>
-                <p className="mt-4">
-                  <span className="lc-num text-3xl font-semibold text-white">{plan.price[currency]}</span>
-                  <span className="ml-2 text-xs text-zinc-500">{plan.period}</span>
-                </p>
-                <ul className="mt-4 flex-1 space-y-2 text-xs text-zinc-300">
-                  {FEATURE_ROWS.map((row) => (
-                    <li key={row.label} className="border-t border-zinc-800 pt-2">
-                      <span className="block text-zinc-500">{row.label}</span>
-                      <span className="lc-num">{row.values[plan.tier]}</span>
+            <section className="mt-8 grid gap-4 md:grid-cols-2">
+              <div className="rounded-[6px] border border-[var(--lc-safe)]/40 bg-[var(--lc-bg-elevated)] p-6">
+                <h2 className="font-['Space_Grotesk',sans-serif] text-lg font-bold">Included Free ($0 Forever)</h2>
+                <ul className="mt-4 space-y-2 text-sm text-[var(--lc-ink-secondary)]">
+                  {[
+                    'All 19 ISO, India & NA/EU vehicles with realistic 3D truck cabs & wheels',
+                    'Live 3D Tire & Axle Load force overlay + Rear L/R lateral balance',
+                    'Up to 2,500 items & multi-container auto-split (up to 10 vehicles)',
+                    'Bridgestone Vertical, Horizontal & Cross-Laced tyre packing engine',
+                    'Full unwatermarked multi-page warehouse PDF export + custom company header',
+                    'Excel / CSV bulk import & JSON / CSV 3D placement coordinate export',
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-2">
+                      <Check size={15} className="mt-0.5 shrink-0 text-[var(--lc-safe)]" aria-hidden />
+                      <span>{item}</span>
                     </li>
                   ))}
                 </ul>
-                {paid ? (
+                <a
+                  href="/"
+                  className="mt-6 inline-flex h-10 items-center justify-center rounded-[4px] bg-[var(--lc-accent)] px-4 text-sm font-semibold text-white hover:opacity-95"
+                >
+                  Open LoadCraft 3D Studio
+                </a>
+              </div>
+
+              <div className="rounded-[6px] border border-[var(--lc-border)] bg-[var(--lc-bg-elevated)] p-6">
+                <h2 className="font-['Space_Grotesk',sans-serif] text-lg font-bold">Want to Monetize Your Own Fork?</h2>
+                <p className="mt-2 text-sm leading-relaxed text-[var(--lc-ink-secondary)]">
+                  Because LoadCraft 3D is MIT-licensed, you are explicitly free to rebrand, bundle, or sell it. We kept the tested Day Pass &amp;
+                  Pro license engine (Cloudflare Worker + D1 + Dodo Payments / Razorpay) right in the codebase behind a single environment flag:
+                </p>
+                <pre className="lc-num mt-4 overflow-x-auto rounded-[4px] border border-[var(--lc-border)] bg-[var(--lc-bg-panel)] p-3 text-xs text-[var(--lc-ink-primary)]">
+                  {`# In apps/web/.env.production
+VITE_MONETIZATION_MODE=saas`}
+                </pre>
+                <p className="mt-3 text-xs text-[var(--lc-ink-muted)]">
+                  See <code className="lc-num">docs/guides/DEPLOYMENT_GUIDE.md</code> or visit <a href="/about#deploy" className="underline">About &amp; Guides</a>{' '}
+                  for step-by-step instructions.
+                </p>
+              </div>
+            </section>
+          </>
+        ) : (
+          <>
+            <section className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+              <div>
+                <h1 className="font-['Space_Grotesk',sans-serif] text-2xl font-bold md:text-3xl">Pricing</h1>
+                <p className="mt-2 max-w-2xl text-sm text-[var(--lc-ink-secondary)]">
+                  Plan container and truck loads for free. Pay only for the days you need the full toolset.
+                </p>
+              </div>
+              <div role="group" aria-label="Currency" data-testid="currency-toggle" className="inline-flex overflow-hidden rounded-[4px] border border-[var(--lc-border)]">
+                {(['USD', 'INR'] as const).map((c) => (
                   <button
+                    key={c}
                     type="button"
-                    disabled={checkout.kind === 'busy'}
-                    onClick={() => void onCheckout(plan.tier as PaidTier)}
-                    className={`mt-5 h-9 border text-sm font-semibold disabled:opacity-50 ${
-                      plan.accent
-                        ? 'border-amber-300 bg-amber-400 text-zinc-950 hover:bg-amber-300'
-                        : 'border-zinc-600 bg-zinc-800 text-zinc-100 hover:bg-zinc-700'
-                    }`}
+                    aria-pressed={currency === c}
+                    onClick={() => setCurrency(c)}
+                    className={`lc-num px-4 py-2 text-sm font-medium ${currency === c ? 'bg-[var(--lc-accent)] text-white' : 'bg-[var(--lc-bg-elevated)] text-[var(--lc-ink-secondary)]'}`}
                   >
-                    {busy ? 'Opening checkout…' : `Buy ${plan.name}`}
+                    {c}
                   </button>
-                ) : (
-                  <a href="/" className="mt-5 flex h-9 items-center justify-center border border-zinc-600 bg-zinc-800 text-sm font-semibold text-zinc-100 hover:bg-zinc-700">
-                    Start free
-                  </a>
-                )}
-              </article>
-            );
-          })}
-        </section>
+                ))}
+              </div>
+            </section>
 
-        {checkout.kind === 'error' ? (
-          <p role="alert" className="mt-4 border border-amber-800 bg-amber-950/40 px-4 py-3 text-sm text-amber-200">
-            {checkout.message}
-          </p>
-        ) : null}
+            <section aria-label="Plans" className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+              {PLANS.map((plan) => {
+                const paid = plan.tier !== 'free';
+                const busy = checkout.kind === 'busy' && paid && checkout.tier === plan.tier;
+                return (
+                  <article
+                    key={plan.tier}
+                    className={`flex flex-col rounded-[6px] border bg-[var(--lc-bg-elevated)] p-5 ${plan.accent ? 'border-[var(--lc-accent)]' : 'border-[var(--lc-border)]'}`}
+                  >
+                    <h2 className="text-base font-semibold">{plan.name}</h2>
+                    <p className="mt-1 text-xs text-[var(--lc-ink-muted)]">{plan.blurb}</p>
+                    <p className="mt-4">
+                      <span className="lc-num text-3xl font-semibold">{plan.price[currency]}</span>
+                      <span className="ml-2 text-xs text-[var(--lc-ink-muted)]">{plan.period}</span>
+                    </p>
+                    <ul className="mt-4 flex-1 space-y-2 text-xs text-[var(--lc-ink-secondary)]">
+                      {FEATURE_ROWS.map((row) => (
+                        <li key={row.label} className="border-t border-[var(--lc-border)] pt-2">
+                          <span className="block text-[var(--lc-ink-muted)]">{row.label}</span>
+                          <span className="lc-num text-[var(--lc-ink-primary)]">{row.values[plan.tier]}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    {paid ? (
+                      <button
+                        type="button"
+                        disabled={checkout.kind === 'busy'}
+                        onClick={() => void onCheckout(plan.tier as PaidTier)}
+                        className={`mt-5 h-9 rounded-[4px] border text-sm font-semibold disabled:opacity-50 ${
+                          plan.accent
+                            ? 'border-[var(--lc-accent)] bg-[var(--lc-accent)] text-white'
+                            : 'border-[var(--lc-border-strong)] bg-[var(--lc-bg-panel)] text-[var(--lc-ink-primary)]'
+                        }`}
+                      >
+                        {busy ? 'Opening checkout…' : `Buy ${plan.name}`}
+                      </button>
+                    ) : (
+                      <a href="/" className="mt-5 flex h-9 items-center justify-center rounded-[4px] border border-[var(--lc-border-strong)] bg-[var(--lc-bg-panel)] text-sm font-semibold">
+                        Start free
+                      </a>
+                    )}
+                  </article>
+                );
+              })}
+            </section>
 
-        <section aria-labelledby="easycargo-heading" className="mt-12 border border-zinc-800 bg-zinc-900 p-5">
-          <h2 id="easycargo-heading" className="text-base font-semibold text-white">
-            Compared with EasyCargo
-          </h2>
-          <p className="mt-2 text-sm text-zinc-400">
-            EasyCargo lists $79/month. LoadCraft Pro Monthly lists at $29/month, and the Day Pass is $9 for a single 24-hour window with no
-            monthly commitment.
-          </p>
-        </section>
+            {checkout.kind === 'error' ? (
+              <p role="alert" className="mt-4 rounded-[4px] border border-[var(--lc-warn)]/40 bg-[var(--lc-warn-soft)] px-4 py-3 text-sm text-[var(--lc-warn)]">
+                {checkout.message}
+              </p>
+            ) : null}
 
-        <section aria-labelledby="license-heading" className="mt-12 border border-zinc-800 bg-zinc-900 p-5">
-          <h2 id="license-heading" className="text-base font-semibold text-white">
-            Already have a license key?
-          </h2>
-          <form onSubmit={(e) => void onActivate(e)} className="mt-3 flex flex-col gap-2 sm:flex-row">
-            <label htmlFor="license-key" className="sr-only">
-              License key
-            </label>
-            <input
-              id="license-key"
-              data-testid="license-input"
-              type="text"
-              value={licenseInput}
-              onChange={(e) => setLicenseInput(e.target.value)}
-              placeholder="LC-XXXX-XXXX-XXXX"
-              autoComplete="off"
-              spellCheck={false}
-              className="lc-num h-9 flex-1 border border-zinc-700 bg-zinc-950 px-3 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-zinc-500 focus:outline-none"
-            />
-            <button type="submit" className="h-9 border border-zinc-600 bg-zinc-800 px-4 text-sm font-semibold text-zinc-100 hover:bg-zinc-700">
-              Activate
-            </button>
-          </form>
-          {licenseStatus ? (
-            <p role="status" className={`mt-3 text-sm ${licenseStatus.ok ? 'text-emerald-300' : 'text-red-300'}`}>
-              {licenseStatus.message}
-            </p>
-          ) : null}
-        </section>
+            <section aria-labelledby="license-heading" className="mt-10 rounded-[6px] border border-[var(--lc-border)] bg-[var(--lc-bg-elevated)] p-5">
+              <h2 id="license-heading" className="text-base font-semibold">
+                Already have a license key?
+              </h2>
+              <form onSubmit={(e) => void onActivate(e)} className="mt-3 flex flex-col gap-2 sm:flex-row">
+                <label htmlFor="license-key" className="sr-only">License key</label>
+                <input
+                  id="license-key"
+                  data-testid="license-input"
+                  type="text"
+                  value={licenseInput}
+                  onChange={(e) => setLicenseInput(e.target.value)}
+                  placeholder="LC-XXXX-XXXX-XXXX"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="lc-num h-9 flex-1 rounded-[4px] border border-[var(--lc-border)] bg-[var(--lc-bg-panel)] px-3 text-base sm:text-sm focus:border-[var(--lc-accent)] focus:outline-none"
+                />
+                <button type="submit" className="h-9 rounded-[4px] bg-[var(--lc-accent)] px-4 text-sm font-semibold text-white">
+                  Activate
+                </button>
+              </form>
+              {licenseStatus ? (
+                <p role="status" className={`mt-3 text-sm ${licenseStatus.ok ? 'text-[var(--lc-safe)]' : 'text-[var(--lc-danger)]'}`}>
+                  {licenseStatus.message}
+                </p>
+              ) : null}
+            </section>
+          </>
+        )}
 
         <section aria-labelledby="faq-heading" className="mt-12">
-          <h2 id="faq-heading" className="mb-3 text-base font-semibold text-white">
+          <h2 id="faq-heading" className="mb-3 font-['Space_Grotesk',sans-serif] text-base font-bold">
             Frequently asked questions
           </h2>
-          <div className="divide-y divide-zinc-800 border border-zinc-800 bg-zinc-900">
+          <div className="divide-y divide-[var(--lc-border)] rounded-[6px] border border-[var(--lc-border)] bg-[var(--lc-bg-elevated)]">
             {FAQ.map((item) => (
               <details key={item.q} className="group px-5 py-3">
-                <summary className="cursor-pointer text-sm font-medium text-zinc-100 marker:text-zinc-500">{item.q}</summary>
-                <p className="mt-2 text-sm text-zinc-400">{item.a}</p>
+                <summary className="cursor-pointer text-sm font-medium">{item.q}</summary>
+                <p className="mt-2 text-sm text-[var(--lc-ink-secondary)]">{item.a}</p>
               </details>
             ))}
           </div>

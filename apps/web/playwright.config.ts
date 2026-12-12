@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const previewUrl = 'http://127.0.0.1:4173';
+const previewPort = process.env.PW_PREVIEW_PORT || '4173';
+const previewUrl = `http://127.0.0.1:${previewPort}`;
 const gpuMode = process.env.PW_GPU_MODE === '1';
 
 export default defineConfig({
@@ -11,6 +12,7 @@ export default defineConfig({
   workers: gpuMode ? 1 : undefined,
   use: {
     ...devices['Desktop Chrome'],
+    ...(process.env.PW_CHROME_CHANNEL ? { channel: process.env.PW_CHROME_CHANNEL } : {}),
     baseURL: previewUrl,
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
@@ -19,7 +21,7 @@ export default defineConfig({
       : undefined,
   },
   webServer: {
-    command: 'pnpm build --outDir test-results/preview && pnpm exec vite preview --outDir test-results/preview --host 127.0.0.1 --port 4173 --strictPort',
+    command: `pnpm build --outDir test-results/preview && pnpm exec vite preview --outDir test-results/preview --host 127.0.0.1 --port ${previewPort} --strictPort`,
     url: previewUrl,
     timeout: 120_000,
     env: { VITE_ENABLE_TEST_UNLOCK: 'true' },

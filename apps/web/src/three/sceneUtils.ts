@@ -322,3 +322,47 @@ export function createFloorDeckTexture(
   tex.needsUpdate = true;
   return tex;
 }
+
+/**
+ * Crisp vertical corrugated steel wall texture (matching real ISO shipping containers
+ * and closed freight truck bodies in the EasyCargo reference).
+ */
+export function createCorrugatedWallTexture(
+  baseHex = '#dde3ea',
+  ridgeLightHex = '#f1f5f9',
+  grooveDarkHex = '#94a3b8',
+): THREE.CanvasTexture | null {
+  const w = 256;
+  const h = 128;
+  const pair = createCanvas2d(w, h);
+  if (!pair) return null;
+  const { canvas, ctx } = pair;
+
+  ctx.fillStyle = baseHex;
+  ctx.fillRect(0, 0, w, h);
+
+  const ribs = 16;
+  const ribW = w / ribs;
+  for (let i = 0; i < ribs; i++) {
+    const x = i * ribW;
+    // Raised rib highlight
+    ctx.fillStyle = ridgeLightHex;
+    ctx.fillRect(x, 0, ribW * 0.36, h);
+    // Angled shadow groove
+    ctx.fillStyle = grooveDarkHex;
+    ctx.fillRect(x + ribW * 0.44, 0, ribW * 0.24, h);
+  }
+
+  // Subtle horizontal structural weld seam along top & bottom border
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
+  ctx.fillRect(0, 0, w, 5);
+  ctx.fillRect(0, h - 5, w, 5);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}

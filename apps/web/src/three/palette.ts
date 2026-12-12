@@ -24,22 +24,41 @@ export interface SceneTheme {
   labelBorderCss: string;
 }
 
+export const DAYLIGHT_BAY_THEME: SceneTheme = {
+  backgroundHex: '#eceef0',
+  floorHex: '#b8c0c9',
+  floorDeckLineHex: '#8d98a5',
+  frameSteelHex: '#475569',
+  wallGlassHex: '#64748b',
+  wallGlassOpacity: 0.055,
+  bulkheadHex: '#cbd5e1',
+  doorLeafHex: '#94a3b8',
+  doorTrimHex: '#334155',
+  rulerLineHex: '#475569',
+  centerLineHex: '#c8430c',
+  edgeLineHex: '#11161c',
+  edgeLineOpacity: 0.52,
+  labelBgCss: 'rgba(17, 22, 28, 0.92)',
+  labelTextCss: '#f8fafc',
+  labelBorderCss: 'rgba(203, 213, 225, 0.55)',
+};
+
 export const DARK_STUDIO_THEME: SceneTheme = {
-  backgroundHex: '#0f172a',
-  floorHex: '#1e293b',
-  floorDeckLineHex: '#334155',
+  backgroundHex: '#10151c',
+  floorHex: '#242e3b',
+  floorDeckLineHex: '#3b4859',
   frameSteelHex: '#64748b',
   wallGlassHex: '#94a3b8',
-  wallGlassOpacity: 0.055,
+  wallGlassOpacity: 0.06,
   bulkheadHex: '#334155',
   doorLeafHex: '#475569',
   doorTrimHex: '#94a3b8',
-  rulerLineHex: '#475569',
-  centerLineHex: '#38bdf8',
+  rulerLineHex: '#64748b',
+  centerLineHex: '#f97316',
   edgeLineHex: '#090d16',
-  edgeLineOpacity: 0.45,
-  labelBgCss: 'rgba(15, 23, 42, 0.88)',
-  labelTextCss: '#e2e8f0',
+  edgeLineOpacity: 0.5,
+  labelBgCss: 'rgba(17, 22, 28, 0.92)',
+  labelTextCss: '#f1f5f9',
   labelBorderCss: 'rgba(148, 163, 184, 0.5)',
 };
 

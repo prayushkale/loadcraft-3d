@@ -16,14 +16,18 @@ import {
   COG_OVERLOAD_HEX,
   COG_WARNING_HEX,
   DARK_STUDIO_THEME,
-  resolveAxleColorHex,
+  DAYLIGHT_BAY_THEME,
   type SceneTheme,
 } from './palette';
 import {
+  createCorrugatedWallTexture,
   createFloorDeckTexture,
   createHazardStripeTexture,
   createLabelSprite,
 } from './sceneUtils';
+import type { Vehicle3DProfile } from './vehicleCatalog3d';
+
+export type ContainerBodyStyle = 'cutaway' | 'wireframe';
 
 export interface SharedUnitGeometries {
   unitBoxGeo: THREE.BoxGeometry;
@@ -69,6 +73,7 @@ export interface ContainerThemeHandles {
   floorMaterial: THREE.MeshStandardMaterial;
   frameMaterial: THREE.MeshStandardMaterial;
   wallGlassMaterial: THREE.MeshStandardMaterial;
+  cutawayWallMaterial: THREE.MeshStandardMaterial;
   bulkheadMaterial: THREE.MeshStandardMaterial;
   doorLeafMaterial: THREE.MeshStandardMaterial;
   doorTrimMaterial: THREE.MeshStandardMaterial;
@@ -81,15 +86,22 @@ export interface BuiltContainerScene {
   themeHandles: ContainerThemeHandles;
 }
 
+function resolveTheme(blueprintMode: boolean, daylightMode: boolean): SceneTheme {
+  if (blueprintMode) return BLUEPRINT_THEME;
+  return daylightMode ? DAYLIGHT_BAY_THEME : DARK_STUDIO_THEME;
+}
+
 export function applyContainerTheme(
   handles: ContainerThemeHandles,
   blueprintMode: boolean,
+  daylightMode = true,
 ): void {
-  const theme: SceneTheme = blueprintMode ? BLUEPRINT_THEME : DARK_STUDIO_THEME;
+  const theme = resolveTheme(blueprintMode, daylightMode);
   handles.floorMaterial.color.set(theme.floorHex);
   handles.frameMaterial.color.set(theme.frameSteelHex);
   handles.wallGlassMaterial.color.set(theme.wallGlassHex);
   handles.wallGlassMaterial.opacity = theme.wallGlassOpacity;
+  handles.cutawayWallMaterial.color.set(blueprintMode || daylightMode ? '#e5eaf0' : '#475569');
   handles.bulkheadMaterial.color.set(theme.bulkheadHex);
   handles.doorLeafMaterial.color.set(theme.doorLeafHex);
   handles.doorTrimMaterial.color.set(theme.doorTrimHex);
@@ -121,15 +133,14 @@ function addBeam(
 }
 
 /**
- * Builds the complete industrial CAD 3D shell for a container or truck:
- * - Matte deck floor with 1m metric bay ruler lines, centerline, and distance labels
- * - External structural steel frame beams + translucent glass side/roof envelope
- * - Solid highlighted FRONT BULKHEAD plate (X = 0) with corrugations & label
- * - Open hinged REAR DOORS frame (X = L) honoring doorWidthMm/doorHeightMm
- * - Optional amber dashed chimney clearance plane (Y = H - chimneyGapMm)
- * - Diagonal red-striped obstacle no-go zones
- * - Front & rear chassis axle assemblies colored by live utilization / overload status
- * - Glowing 3D Center of Gravity (CoG) sphere, X-ray halo, floor crosshair, and plumb line
+ * Builds the millimeter-accurate cargo body shell (X = 0..L, Y = 0..H, Z = 0..W):
+ * - Ribbed/hardwood floor deck slab with 1m metric bay lines & centerline
+ * - EasyCargo-style solid corrugated far wall (Z = 0) and front bulkhead (X = 0) in 'cutaway' mode,
+ *   keeping the near side (+Z) and roof open for crystal-clear cargo inspection
+ * - ISO corner castings & Reefer condenser unit when applicable
+ * - Hinged rear doors honoring doorWidthMm/doorHeightMm
+ * - Optional amber chimney ventilation plane & diagonal red-striped obstacles
+ * - Glowing 3D Center of Gravity (CoG) sphere, floor bullseye, and unobtrusive badge
  */
 export function buildContainerGroup(
   container: ContainerSpec,
@@ -138,11 +149,22 @@ export function buildContainerGroup(
   hasCargo: boolean,
   blueprintMode: boolean,
   shared: SharedUnitGeometries,
+  opts?: {
+    daylightMode?: boolean;
+    bodyStyle?: ContainerBodyStyle;
+    profile?: Vehicle3DProfile;
+    showCogBadge?: boolean;
+  },
 ): BuiltContainerScene {
   const group = new THREE.Group();
   group.name = 'container-shell';
 
-  const theme: SceneTheme = blueprintMode ? BLUEPRINT_THEME : DARK_STUDIO_THEME;
+  const daylightMode = opts?.daylightMode ?? true;
+  const bodyStyle: ContainerBodyStyle = opts?.bodyStyle ?? 'cutaway';
+  const profile = opts?.profile;
+  const showCogBadge = opts?.showCogBadge ?? true;
+  const theme = resolveTheme(blueprintMode, daylightMode);
+
   const L = Math.max(0.5, container.lengthMm * MM_TO_M);
   const W = Math.max(0.5, container.widthMm * MM_TO_M);
   const H = Math.max(0.5, container.heightMm * MM_TO_M);
@@ -150,7 +172,7 @@ export function buildContainerGroup(
   const doorH = Math.min(H, Math.max(0.3, container.doorHeightMm * MM_TO_M));
 
   // 1. Floor deck slab (top flush at y = 0 so cargo never z-fights with floor)
-  const floorThickness = 0.048;
+  const floorThickness = 0.055;
   const floorTex = createFloorDeckTexture('#cbd5e1', '#94a3b8');
   if (floorTex) {
     floorTex.repeat.set(Math.max(1, L / 1.8), Math.max(1, W / 1.2));
@@ -158,7 +180,7 @@ export function buildContainerGroup(
   const floorMaterial = new THREE.MeshStandardMaterial({
     color: theme.floorHex,
     ...(floorTex ? { map: floorTex } : {}),
-    roughness: 0.86,
+    roughness: 0.84,
     metalness: 0.14,
   });
   const floorMargin = 0.045;
@@ -172,26 +194,23 @@ export function buildContainerGroup(
     L + floorMargin * 2,
     floorThickness,
     W + floorMargin * 2,
-    false,
+    true,
   );
 
   // 2. Floor 1m bay ruler lines, half-meter ticks & longitudinal centerline
   const rulerVerts: number[] = [];
   const rulerY = 0.0025;
-  // Perimeter outline of usable interior floor
   rulerVerts.push(
     0, rulerY, 0, L, rulerY, 0,
     L, rulerY, 0, L, rulerY, W,
     L, rulerY, W, 0, rulerY, W,
     0, rulerY, W, 0, rulerY, 0,
   );
-  // Every 1m transverse bay line across full width
   const wholeMeters = Math.floor(L + 1e-4);
   for (let m = 1; m <= wholeMeters; m++) {
     if (m >= L - 0.04) continue;
     rulerVerts.push(m, rulerY, 0, m, rulerY, W);
   }
-  // Half-meter ticks along right floor rail
   for (let m = 0.5; m < L - 0.05; m += 1) {
     rulerVerts.push(m, rulerY, W - 0.14, m, rulerY, W + 0.04);
   }
@@ -201,14 +220,13 @@ export function buildContainerGroup(
   const rulerLineMaterial = new THREE.LineBasicMaterial({
     color: theme.rulerLineHex,
     transparent: true,
-    opacity: 0.78,
+    opacity: 0.65,
   });
   const rulerLines = new THREE.LineSegments(rulerGeo, rulerLineMaterial);
   rulerLines.matrixAutoUpdate = false;
   rulerLines.updateMatrix();
   group.add(rulerLines);
 
-  // Longitudinal centerline (z = W/2)
   const centerLineGeo = new THREE.BufferGeometry().setFromPoints([
     new THREE.Vector3(0, rulerY + 0.001, W * 0.5),
     new THREE.Vector3(L, rulerY + 0.001, W * 0.5),
@@ -226,67 +244,61 @@ export function buildContainerGroup(
   centerLine.updateMatrix();
   group.add(centerLine);
 
-  // Metric bay distance sprite labels along right exterior rail (never overlapping cargo)
-  const labelStepM = L <= 7.2 ? 1 : 2;
-  const labelBadgeStyle = {
-    background: 'rgba(15, 23, 42, 0.88)',
-    textColor: '#e2e8f0',
-    borderColor: 'rgba(148, 163, 184, 0.55)',
-    fontSizePx: 28,
-    paddingX: 16,
-    paddingY: 8,
-  };
-  const labelHeightM = Math.max(0.16, Math.min(0.24, W * 0.1));
-  for (let m = 0; m <= wholeMeters; m += labelStepM) {
-    const sprite = createLabelSprite(`${m}m`, labelBadgeStyle, labelHeightM);
-    if (sprite) {
-      sprite.position.set(m, 0.07, W + 0.26);
-      group.add(sprite);
-    }
-  }
-  if (L - Math.floor(L / labelStepM) * labelStepM > 0.6) {
-    const endSprite = createLabelSprite(`${L.toFixed(1)}m`, labelBadgeStyle, labelHeightM);
-    if (endSprite) {
-      endSprite.position.set(L, 0.07, W + 0.26);
-      group.add(endSprite);
-    }
-  }
-
   // 3. External steel frame beams (strictly outside [0..L, 0..H, 0..W])
-  const t = 0.045;
+  const t = 0.048;
   const frameMaterial = new THREE.MeshStandardMaterial({
     color: theme.frameSteelHex,
-    roughness: 0.44,
+    roughness: 0.42,
     metalness: 0.58,
   });
 
-  // 4 corner vertical posts
   const postH = H + t + floorThickness;
   const postY = (H + t - floorThickness) * 0.5;
-  addBeam(group, shared.unitBoxGeo, frameMaterial, -t * 0.5, postY, -t * 0.5, t, postH, t);
-  addBeam(group, shared.unitBoxGeo, frameMaterial, -t * 0.5, postY, W + t * 0.5, t, postH, t);
-  addBeam(group, shared.unitBoxGeo, frameMaterial, L + t * 0.5, postY, -t * 0.5, t, postH, t);
-  addBeam(group, shared.unitBoxGeo, frameMaterial, L + t * 0.5, postY, W + t * 0.5, t, postH, t);
+  addBeam(group, shared.unitBoxGeo, frameMaterial, -t * 0.5, postY, -t * 0.5, t, postH, t, true);
+  addBeam(group, shared.unitBoxGeo, frameMaterial, -t * 0.5, postY, W + t * 0.5, t, postH, t, true);
+  addBeam(group, shared.unitBoxGeo, frameMaterial, L + t * 0.5, postY, -t * 0.5, t, postH, t, true);
+  addBeam(group, shared.unitBoxGeo, frameMaterial, L + t * 0.5, postY, W + t * 0.5, t, postH, t, true);
 
-  // 4 longitudinal top & bottom side rails
   const railLen = L + t * 2;
-  addBeam(group, shared.unitBoxGeo, frameMaterial, L * 0.5, H + t * 0.5, -t * 0.5, railLen, t, t);
-  addBeam(group, shared.unitBoxGeo, frameMaterial, L * 0.5, H + t * 0.5, W + t * 0.5, railLen, t, t);
-  addBeam(group, shared.unitBoxGeo, frameMaterial, L * 0.5, -floorThickness * 0.5, -t * 0.5, railLen, floorThickness, t);
-  addBeam(group, shared.unitBoxGeo, frameMaterial, L * 0.5, -floorThickness * 0.5, W + t * 0.5, railLen, floorThickness, t);
+  addBeam(group, shared.unitBoxGeo, frameMaterial, L * 0.5, H + t * 0.5, -t * 0.5, railLen, t, t, true);
+  addBeam(group, shared.unitBoxGeo, frameMaterial, L * 0.5, H + t * 0.5, W + t * 0.5, railLen, t * 0.65, t * 0.65, false);
+  addBeam(group, shared.unitBoxGeo, frameMaterial, L * 0.5, -floorThickness * 0.5, -t * 0.5, railLen, floorThickness, t, true);
+  addBeam(group, shared.unitBoxGeo, frameMaterial, L * 0.5, -floorThickness * 0.5, W + t * 0.5, railLen, floorThickness, t, true);
 
-  // Transverse roof crossbars at bulkhead, rear, and intermediate roof bows
-  addBeam(group, shared.unitBoxGeo, frameMaterial, -t * 0.5, H + t * 0.5, W * 0.5, t, t, W + t * 2);
-  addBeam(group, shared.unitBoxGeo, frameMaterial, L + t * 0.5, H + t * 0.5, W * 0.5, t, t, W + t * 2);
+  // Transverse roof crossbars at bulkhead and rear
+  addBeam(group, shared.unitBoxGeo, frameMaterial, -t * 0.5, H + t * 0.5, W * 0.5, t, t, W + t * 2, true);
+  addBeam(group, shared.unitBoxGeo, frameMaterial, L + t * 0.5, H + t * 0.5, W * 0.5, t, t, W + t * 2, true);
 
-  const bowStep = Math.max(2.0, L / Math.max(2, Math.round(L / 2.4)));
-  for (let bx = bowStep; bx < L - 0.8; bx += bowStep) {
-    // Roof bow (thin) + back-wall structural rib (z = -t*0.5) so front-right side stays completely open to view
-    addBeam(group, shared.unitBoxGeo, frameMaterial, bx, H + t * 0.5, W * 0.5, t * 0.55, t * 0.65, W);
-    addBeam(group, shared.unitBoxGeo, frameMaterial, bx, H * 0.5, -t * 0.5, t * 0.55, H, t * 0.65);
+  // ISO container corner twistlock castings
+  if (profile?.bodyStyle === 'corrugated_iso' || profile?.bodyStyle === 'reefer_iso') {
+    const castMat = new THREE.MeshStandardMaterial({
+      color: '#334155',
+      roughness: 0.45,
+      metalness: 0.68,
+    });
+    const cs = 0.14;
+    for (const cx of [-t * 0.4, L + t * 0.4]) {
+      for (const cy of [-floorThickness * 0.5, H + t * 0.4]) {
+        for (const cz of [-t * 0.4, W + t * 0.4]) {
+          addBeam(group, shared.unitBoxGeo, castMat, cx, cy, cz, cs, cs, cs, false);
+        }
+      }
+    }
   }
 
-  // 4. Translucent side & roof glass envelope
+  // 4. Cutaway Corrugated Far Wall (Z = 0) & Subtle Wireframe Near Envelope
+  const corrTex = createCorrugatedWallTexture('#e2e8f0', '#f8fafc', '#94a3b8');
+  if (corrTex) {
+    corrTex.repeat.set(Math.max(2, Math.round(L / 1.15)), 1);
+  }
+  const cutawayWallMaterial = new THREE.MeshStandardMaterial({
+    color: blueprintMode || daylightMode ? '#e5eaf0' : '#475569',
+    ...(corrTex ? { map: corrTex } : {}),
+    roughness: 0.52,
+    metalness: 0.36,
+    side: THREE.DoubleSide,
+  });
+
   const wallGlassMaterial = new THREE.MeshStandardMaterial({
     color: theme.wallGlassHex,
     roughness: 0.25,
@@ -297,42 +309,84 @@ export function buildContainerGroup(
     side: THREE.DoubleSide,
   });
 
-  const leftWallGeo = new THREE.PlaneGeometry(L, H);
-  const leftWall = new THREE.Mesh(leftWallGeo, wallGlassMaterial);
-  leftWall.position.set(L * 0.5, H * 0.5, -0.004);
-  leftWall.renderOrder = 1;
-  leftWall.matrixAutoUpdate = false;
-  leftWall.updateMatrix();
-  group.add(leftWall);
+  const isPickup = profile?.bodyStyle === 'pickup_bed';
+  const farWallH = isPickup ? Math.min(H, 0.55) : H;
 
-  const rightWallGeo = new THREE.PlaneGeometry(L, H);
-  const rightWall = new THREE.Mesh(rightWallGeo, wallGlassMaterial);
-  rightWall.position.set(L * 0.5, H * 0.5, W + 0.004);
-  rightWall.renderOrder = 1;
-  rightWall.matrixAutoUpdate = false;
-  rightWall.updateMatrix();
-  group.add(rightWall);
+  if (bodyStyle === 'cutaway') {
+    // Solid corrugated far side wall (Z = -0.018, strictly outside cargo Z >= 0) — EasyCargo cutaway look!
+    const backWall = addBeam(
+      group,
+      shared.unitBoxGeo,
+      cutawayWallMaterial,
+      L * 0.5,
+      farWallH * 0.5,
+      -0.018,
+      L,
+      farWallH,
+      0.028,
+      true,
+    );
+    backWall.receiveShadow = true;
 
-  const roofGeo = new THREE.PlaneGeometry(L, W);
-  const roof = new THREE.Mesh(roofGeo, wallGlassMaterial);
-  roof.rotation.x = Math.PI * 0.5;
-  roof.position.set(L * 0.5, H + 0.004, W * 0.5);
-  roof.renderOrder = 1;
-  roof.matrixAutoUpdate = false;
-  roof.updateMatrix();
-  group.add(roof);
+    // On pickup beds, add a low side rail on the near (+Z) side too
+    if (isPickup) {
+      addBeam(
+        group,
+        shared.unitBoxGeo,
+        cutawayWallMaterial,
+        L * 0.5,
+        0.22,
+        W + 0.018,
+        L,
+        0.44,
+        0.024,
+        true,
+      );
+    }
+  } else {
+    // Translucent wireframe envelope mode
+    const leftWallGeo = new THREE.PlaneGeometry(L, H);
+    const leftWall = new THREE.Mesh(leftWallGeo, wallGlassMaterial);
+    leftWall.position.set(L * 0.5, H * 0.5, -0.004);
+    leftWall.renderOrder = 1;
+    leftWall.matrixAutoUpdate = false;
+    leftWall.updateMatrix();
+    group.add(leftWall);
 
-  // 5. Highlighted FRONT BULKHEAD plate (X = 0, built strictly in X <= 0)
+    const rightWallGeo = new THREE.PlaneGeometry(L, H);
+    const rightWall = new THREE.Mesh(rightWallGeo, wallGlassMaterial);
+    rightWall.position.set(L * 0.5, H * 0.5, W + 0.004);
+    rightWall.renderOrder = 1;
+    rightWall.matrixAutoUpdate = false;
+    rightWall.updateMatrix();
+    group.add(rightWall);
+
+    const roofGeo = new THREE.PlaneGeometry(L, W);
+    const roof = new THREE.Mesh(roofGeo, wallGlassMaterial);
+    roof.rotation.x = Math.PI * 0.5;
+    roof.position.set(L * 0.5, H + 0.004, W * 0.5);
+    roof.renderOrder = 1;
+    roof.matrixAutoUpdate = false;
+    roof.updateMatrix();
+    group.add(roof);
+  }
+
+  // 5. Front Bulkhead Wall (X = 0, strictly in X <= 0)
+  const bulkheadTex = createCorrugatedWallTexture('#dce3ec', '#f1f5f9', '#94a3b8');
+  if (bulkheadTex) {
+    bulkheadTex.repeat.set(Math.max(1, Math.round(W / 0.9)), 1);
+  }
   const bulkheadMaterial = new THREE.MeshStandardMaterial({
     color: theme.bulkheadHex,
-    roughness: 0.55,
-    metalness: 0.42,
+    ...(bulkheadTex ? { map: bulkheadTex } : {}),
+    roughness: 0.5,
+    metalness: 0.38,
     polygonOffset: true,
     polygonOffsetFactor: 1,
     polygonOffsetUnits: 1,
   });
-  const bulkheadThickness = 0.036;
-  const bulkheadMesh = addBeam(
+  const bulkheadThickness = 0.04;
+  addBeam(
     group,
     shared.unitBoxGeo,
     bulkheadMaterial,
@@ -344,43 +398,24 @@ export function buildContainerGroup(
     W,
     true,
   );
-  const bulkheadOutline = new THREE.LineSegments(
-    shared.unitBoxEdgesGeo,
-    new THREE.LineBasicMaterial({ color: '#0ea5e9', transparent: true, opacity: 0.55 }),
-  );
-  bulkheadOutline.position.copy(bulkheadMesh.position);
-  bulkheadOutline.scale.copy(bulkheadMesh.scale);
-  bulkheadOutline.matrixAutoUpdate = false;
-  bulkheadOutline.updateMatrix();
-  group.add(bulkheadOutline);
 
-  // Exterior corrugated vertical ribs on bulkhead (-X face)
-  const ribCount = Math.max(3, Math.floor(W / 0.45));
-  for (let i = 1; i < ribCount; i++) {
-    const rz = (i / ribCount) * W;
-    addBeam(group, shared.unitBoxGeo, frameMaterial, -bulkheadThickness - 0.014, H * 0.5, rz, 0.024, H * 0.94, 0.055);
+  // Reefer front cooling condenser unit mounted on exterior nose (-X) for refrigerated containers
+  if (profile?.bodyStyle === 'reefer_iso') {
+    const unitMat = new THREE.MeshStandardMaterial({
+      color: '#f8fafc',
+      roughness: 0.4,
+      metalness: 0.25,
+    });
+    const grilleMat = new THREE.MeshStandardMaterial({
+      color: '#1e293b',
+      roughness: 0.7,
+      metalness: 0.4,
+    });
+    addBeam(group, shared.unitBoxGeo, unitMat, -0.22, H * 0.62, W * 0.5, 0.34, H * 0.58, W * 0.78, true);
+    addBeam(group, shared.unitBoxGeo, grilleMat, -0.4, H * 0.68, W * 0.5, 0.03, H * 0.34, W * 0.56, false);
   }
 
-  // Crisp FRONT BULKHEAD callout badge above bulkhead header
-  const bulkheadSprite = createLabelSprite(
-    'FRONT BULKHEAD (X=0)',
-    {
-      background: 'rgba(15, 23, 42, 0.92)',
-      textColor: '#f8fafc',
-      borderColor: '#38bdf8',
-      accentColor: '#0284c7',
-      fontSizePx: 30,
-      paddingX: 22,
-      paddingY: 10,
-    },
-    Math.max(0.24, Math.min(0.36, W * 0.14)),
-  );
-  if (bulkheadSprite) {
-    bulkheadSprite.position.set(0, H + 0.28, W * 0.5);
-    group.add(bulkheadSprite);
-  }
-
-  // 6. Open hinged REAR DOORS frame (X = L, honoring doorWidthMm & doorHeightMm)
+  // 6. Open Hinged Rear Doors Frame (X = L, honoring doorWidthMm & doorHeightMm)
   const doorTrimMaterial = new THREE.MeshStandardMaterial({
     color: theme.doorTrimHex,
     roughness: 0.42,
@@ -388,8 +423,8 @@ export function buildContainerGroup(
   });
   const doorLeafMaterial = new THREE.MeshStandardMaterial({
     color: theme.doorLeafHex,
-    roughness: 0.52,
-    metalness: 0.46,
+    roughness: 0.48,
+    metalness: 0.42,
     polygonOffset: true,
     polygonOffsetFactor: 1,
     polygonOffsetUnits: 1,
@@ -397,85 +432,52 @@ export function buildContainerGroup(
   const doorEdgeMat = new THREE.LineBasicMaterial({
     color: '#0f172a',
     transparent: true,
-    opacity: 0.55,
+    opacity: 0.45,
   });
 
-  // Door opening header / side jambs if door opening is smaller than internal envelope
   const headerGap = H - doorH;
   if (headerGap > 0.005) {
-    addBeam(
-      group,
-      shared.unitBoxGeo,
-      doorTrimMaterial,
-      L + 0.018,
-      doorH + headerGap * 0.5,
-      W * 0.5,
-      0.036,
-      headerGap,
-      W,
-    );
+    addBeam(group, shared.unitBoxGeo, doorTrimMaterial, L + 0.02, doorH + headerGap * 0.5, W * 0.5, 0.04, headerGap, W);
   }
   const jambGap = (W - doorW) * 0.5;
   if (jambGap > 0.004) {
-    addBeam(group, shared.unitBoxGeo, doorTrimMaterial, L + 0.018, doorH * 0.5, jambGap * 0.5, 0.036, doorH, jambGap);
-    addBeam(group, shared.unitBoxGeo, doorTrimMaterial, L + 0.018, doorH * 0.5, W - jambGap * 0.5, 0.036, doorH, jambGap);
+    addBeam(group, shared.unitBoxGeo, doorTrimMaterial, L + 0.02, doorH * 0.5, jambGap * 0.5, 0.04, doorH, jambGap);
+    addBeam(group, shared.unitBoxGeo, doorTrimMaterial, L + 0.02, doorH * 0.5, W - jambGap * 0.5, 0.04, doorH, jambGap);
   }
 
-  // Two open hinged rear door leaves swung outward ~125° (strictly outside X >= L)
   const leafW = doorW * 0.495;
-  const leafT = 0.034;
-  const openAngle = THREE.MathUtils.degToRad(125);
+  const leafT = 0.036;
+  const openAngle = THREE.MathUtils.degToRad(132);
 
-  const buildDoorLeaf = (hingeZ: number, dirSign: 1 | -1, name: string): THREE.Group => {
-    const pivot = new THREE.Group();
-    pivot.name = name;
-    pivot.position.set(L + t * 0.6, doorH * 0.5, hingeZ);
-    // At angle 0, leaf extends from hinge inward toward container center along -dirSign*Z.
-    // Right-handed +Y rotation sends (0, 0, v_z) -> (v_z*sin(a), 0, v_z*cos(a)), so
-    // a = -dirSign * openAngle guarantees x' = +leafW/2 * sin(openAngle) > 0 (outward +X)
-    // and z' swings wide outside the doorway (left door to -Z, right door to +Z).
-    pivot.rotation.y = -dirSign * openAngle;
+  if (!isPickup) {
+    const buildDoorLeaf = (hingeZ: number, dirSign: 1 | -1, name: string): THREE.Group => {
+      const pivot = new THREE.Group();
+      pivot.name = name;
+      pivot.position.set(L + t * 0.6, doorH * 0.5, hingeZ);
+      pivot.rotation.y = -dirSign * openAngle;
 
-    const leafMesh = new THREE.Mesh(shared.unitBoxGeo, doorLeafMaterial);
-    leafMesh.scale.set(leafT, doorH * 0.985, leafW);
-    leafMesh.position.set(0, 0, -dirSign * leafW * 0.5);
-    leafMesh.castShadow = true;
-    leafMesh.receiveShadow = true;
-    pivot.add(leafMesh);
+      const leafMesh = new THREE.Mesh(shared.unitBoxGeo, doorLeafMaterial);
+      leafMesh.scale.set(leafT, doorH * 0.985, leafW);
+      leafMesh.position.set(0, 0, -dirSign * leafW * 0.5);
+      leafMesh.castShadow = true;
+      leafMesh.receiveShadow = true;
+      pivot.add(leafMesh);
 
-    const leafEdges = new THREE.LineSegments(shared.unitBoxEdgesGeo, doorEdgeMat);
-    leafEdges.scale.copy(leafMesh.scale);
-    leafEdges.position.copy(leafMesh.position);
-    pivot.add(leafEdges);
+      const leafEdges = new THREE.LineSegments(shared.unitBoxEdgesGeo, doorEdgeMat);
+      leafEdges.scale.copy(leafMesh.scale);
+      leafEdges.position.copy(leafMesh.position);
+      pivot.add(leafEdges);
 
-    // Vertical stainless lock rod on exterior face of door leaf
-    const rod = new THREE.Mesh(shared.unitCylinderGeo, doorTrimMaterial);
-    rod.scale.set(0.022, doorH * 0.92, 0.022);
-    rod.position.set(leafT * 0.65, 0, -dirSign * leafW * 0.72);
-    pivot.add(rod);
+      const rod = new THREE.Mesh(shared.unitCylinderGeo, doorTrimMaterial);
+      rod.scale.set(0.022, doorH * 0.92, 0.022);
+      rod.position.set(leafT * 0.65, 0, -dirSign * leafW * 0.72);
+      pivot.add(rod);
 
-    return pivot;
-  };
+      return pivot;
+    };
 
-  group.add(buildDoorLeaf(jambGap, -1, 'rear-door-left'));      // Left door leaf (hinge at z ≈ 0, swings to +X/-Z)
-  group.add(buildDoorLeaf(W - jambGap, 1, 'rear-door-right'));  // Right door leaf (hinge at z ≈ W, swings to +X/+Z)
-
-  const doorSprite = createLabelSprite(
-    'REAR DOORS',
-    {
-      background: 'rgba(15, 23, 42, 0.92)',
-      textColor: '#f8fafc',
-      borderColor: '#f59e0b',
-      accentColor: '#d97706',
-      fontSizePx: 30,
-      paddingX: 22,
-      paddingY: 10,
-    },
-    Math.max(0.24, Math.min(0.36, W * 0.14)),
-  );
-  if (doorSprite) {
-    doorSprite.position.set(L + 0.08, H + 0.28, W * 0.5);
-    group.add(doorSprite);
+    group.add(buildDoorLeaf(jambGap, -1, 'rear-door-left'));
+    group.add(buildDoorLeaf(W - jambGap, 1, 'rear-door-right'));
   }
 
   // 7. Chimney / Top Ventilation Clearance Plane (chimneyGapMm > 0)
@@ -486,7 +488,7 @@ export function buildContainerGroup(
       const chimneyPlaneMat = new THREE.MeshBasicMaterial({
         color: CHIMNEY_AMBER_HEX,
         transparent: true,
-        opacity: 0.13,
+        opacity: 0.14,
         depthWrite: false,
         side: THREE.DoubleSide,
       });
@@ -513,42 +515,23 @@ export function buildContainerGroup(
       chimneyBorder.computeLineDistances();
       group.add(chimneyBorder);
 
-      // Subtle dashed cross-diagonals across chimney ceiling plane
-      const diagGeo = new THREE.BufferGeometry().setFromPoints([
-        new THREE.Vector3(0, clearY, 0),
-        new THREE.Vector3(L, clearY, W),
-        new THREE.Vector3(0, clearY, W),
-        new THREE.Vector3(L, clearY, 0),
-      ]);
-      const diagMat = new THREE.LineDashedMaterial({
-        color: CHIMNEY_AMBER_HEX,
-        dashSize: 0.3,
-        gapSize: 0.25,
-        transparent: true,
-        opacity: 0.55,
-      });
-      const diagLines = new THREE.LineSegments(diagGeo, diagMat);
-      diagLines.computeLineDistances();
-      group.add(diagLines);
-
       const chimneyLabel = createLabelSprite(
-        `CHIMNEY GAP -${Math.round(container.chimneyGapMm)}mm`,
+        `CHIMNEY -${Math.round(container.chimneyGapMm)}mm`,
         {
-          background: 'rgba(15, 23, 42, 0.92)',
+          background: 'rgba(17, 22, 28, 0.92)',
           textColor: '#fde68a',
           borderColor: '#f59e0b',
           accentColor: '#f59e0b',
-          fontSizePx: 26,
-          paddingX: 18,
-          paddingY: 8,
+          fontSizePx: 24,
+          paddingX: 16,
+          paddingY: 7,
         },
-        Math.max(0.2, Math.min(0.28, W * 0.11)),
+        Math.max(0.18, Math.min(0.25, W * 0.1)),
       );
       if (chimneyLabel) {
-        // Keep the badge off the CoG plumb line: park it toward whichever end is farther from the CoG.
         const cogXm = cog && Number.isFinite(cog.xMm) ? cog.xMm * MM_TO_M : L * 0.5;
         const chimneyX = cogXm <= L * 0.5 ? L * 0.8 : L * 0.2;
-        chimneyLabel.position.set(chimneyX, clearY + 0.04, W + 0.3);
+        chimneyLabel.position.set(chimneyX, clearY + 0.05, W + 0.28);
         group.add(chimneyLabel);
       }
     }
@@ -607,90 +590,7 @@ export function buildContainerGroup(
     }
   }
 
-  // 9. Front & Rear Axle Markers Underneath Chassis (colored by axle status / utilization)
-  const frontX = container.axleSpec.frontAxleXMm * MM_TO_M;
-  const rearX = container.axleSpec.rearAxleXMm * MM_TO_M;
-  const wheelR = Math.max(0.11, Math.min(0.18, H * 0.08));
-  const axleY = -floorThickness - wheelR - 0.03;
-
-  const frontPct = axleLoad?.frontUtilizationPct ?? 0;
-  const rearPct = axleLoad?.rearUtilizationPct ?? 0;
-  const frontHex = resolveAxleColorHex(frontPct, axleLoad?.frontOverloaded ?? false);
-  const rearHex = resolveAxleColorHex(rearPct, axleLoad?.rearOverloaded ?? false);
-
-  const wheelTireMat = new THREE.MeshStandardMaterial({
-    color: '#1e293b',
-    roughness: 0.88,
-    metalness: 0.08,
-  });
-
-  const buildAxleMarker = (xPos: number, labelPrefix: string, pct: number, statusHex: string): void => {
-    const axleColorMat = new THREE.MeshStandardMaterial({
-      color: statusHex,
-      emissive: statusHex,
-      emissiveIntensity: 0.28,
-      roughness: 0.4,
-      metalness: 0.35,
-    });
-
-    // Main horizontal axle beam along Z
-    const beam = new THREE.Mesh(shared.unitCylinderGeo, axleColorMat);
-    beam.rotation.x = Math.PI * 0.5;
-    beam.position.set(xPos, axleY, W * 0.5);
-    beam.scale.set(0.08, W + 0.32, 0.08);
-    group.add(beam);
-
-    // Two vertical suspension struts connecting axle to container floor
-    const strutH = Math.abs(axleY) - floorThickness;
-    const strutY = -floorThickness - strutH * 0.5;
-    for (const frac of [0.22, 0.78]) {
-      const strut = new THREE.Mesh(shared.unitBoxGeo, axleColorMat);
-      strut.position.set(xPos, strutY, W * frac);
-      strut.scale.set(0.07, strutH, 0.07);
-      group.add(strut);
-    }
-
-    // Left & right wheel assemblies with status-colored hub caps
-    const wheelWidth = 0.11;
-    for (const wz of [-0.14, W + 0.14]) {
-      const wheel = new THREE.Mesh(shared.unitCylinderGeo, wheelTireMat);
-      wheel.rotation.x = Math.PI * 0.5;
-      wheel.position.set(xPos, axleY, wz);
-      wheel.scale.set(wheelR * 2, wheelWidth, wheelR * 2);
-      group.add(wheel);
-
-      const hub = new THREE.Mesh(shared.unitCylinderGeo, axleColorMat);
-      hub.rotation.x = Math.PI * 0.5;
-      hub.position.set(xPos, axleY, wz);
-      hub.scale.set(wheelR * 0.95, wheelWidth + 0.012, wheelR * 0.95);
-      group.add(hub);
-    }
-
-    // Crisp axle telemetry badge on right side
-    const pctText = axleLoad ? ` ${Math.round(pct)}%` : '';
-    const axleSprite = createLabelSprite(
-      `${labelPrefix}${pctText}`,
-      {
-        background: 'rgba(15, 23, 42, 0.92)',
-        textColor: '#f8fafc',
-        borderColor: statusHex,
-        accentColor: statusHex,
-        fontSizePx: 26,
-        paddingX: 18,
-        paddingY: 8,
-      },
-      Math.max(0.2, Math.min(0.28, W * 0.11)),
-    );
-    if (axleSprite) {
-      axleSprite.position.set(xPos, axleY, W + 0.62);
-      group.add(axleSprite);
-    }
-  };
-
-  buildAxleMarker(frontX, 'FRONT AXLE', frontPct, frontHex);
-  buildAxleMarker(rearX, 'REAR AXLE', rearPct, rearHex);
-
-  // 10. Glowing 3D Center of Gravity (CoG) Marker + Vertical Plumb Line + Floor Bullseye
+  // 9. Center of Gravity (CoG) Marker + Floor Crosshair
   if (cog && hasCargo && Number.isFinite(cog.xMm) && Number.isFinite(cog.yMm) && Number.isFinite(cog.zMm)) {
     const cogX = cog.xMm * MM_TO_M;
     const cogY = cog.yMm * MM_TO_M;
@@ -703,14 +603,13 @@ export function buildContainerGroup(
           ? COG_WARNING_HEX
           : COG_BALANCED_HEX;
 
-    const sphereR = Math.max(0.055, Math.min(0.095, Math.min(W, H) * 0.042));
+    const sphereR = Math.max(0.055, Math.min(0.09, Math.min(W, H) * 0.04));
 
-    // Glowing solid CoG core
     const cogCoreMat = new THREE.MeshStandardMaterial({
       color: cogHex,
       emissive: cogHex,
-      emissiveIntensity: 1.35,
-      roughness: 0.2,
+      emissiveIntensity: 0.9,
+      roughness: 0.25,
       metalness: 0.1,
     });
     const cogCore = new THREE.Mesh(shared.unitSphereGeo, cogCoreMat);
@@ -718,11 +617,10 @@ export function buildContainerGroup(
     cogCore.scale.setScalar(sphereR);
     group.add(cogCore);
 
-    // Translucent X-ray halo visible even through dense cargo stacks
     const cogHaloMat = new THREE.MeshBasicMaterial({
       color: cogHex,
       transparent: true,
-      opacity: 0.42,
+      opacity: 0.35,
       depthTest: false,
       depthWrite: false,
       toneMapped: false,
@@ -733,10 +631,9 @@ export function buildContainerGroup(
     cogHalo.renderOrder = 25;
     group.add(cogHalo);
 
-    // Vertical plumb line down to container floor + upward leader to roof CoG badge
     const plumbGeo = new THREE.BufferGeometry().setFromPoints([
       new THREE.Vector3(cogX, 0.005, cogZ),
-      new THREE.Vector3(cogX, H + 0.22, cogZ),
+      new THREE.Vector3(cogX, H + 0.18, cogZ),
     ]);
     const plumbMat = new THREE.LineDashedMaterial({
       color: cogHex,
@@ -751,41 +648,25 @@ export function buildContainerGroup(
     plumbLine.renderOrder = 24;
     group.add(plumbLine);
 
-    // Floor target crosshair at (cogX, 0.006, cogZ)
-    const crossR = Math.max(0.14, Math.min(0.24, W * 0.1));
-    const crossVerts = [
-      cogX - crossR, 0.006, cogZ, cogX + crossR, 0.006, cogZ,
-      cogX, 0.006, cogZ - crossR, cogX, 0.006, cogZ + crossR,
-    ];
-    const crossGeo = new THREE.BufferGeometry();
-    crossGeo.setAttribute('position', new THREE.Float32BufferAttribute(crossVerts, 3));
-    const crossMat = new THREE.LineBasicMaterial({
-      color: cogHex,
-      transparent: true,
-      opacity: 0.9,
-      depthTest: false,
-    });
-    const crossLines = new THREE.LineSegments(crossGeo, crossMat);
-    crossLines.renderOrder = 24;
-    group.add(crossLines);
-
-    const cogBadge = createLabelSprite(
-      `CoG ${cog.longitudinalPct.toFixed(0)}%`,
-      {
-        background: 'rgba(15, 23, 42, 0.94)',
-        textColor: '#f8fafc',
-        borderColor: cogHex,
-        accentColor: cogHex,
-        fontSizePx: 26,
-        paddingX: 16,
-        paddingY: 8,
-      },
-      Math.max(0.2, Math.min(0.28, W * 0.11)),
-    );
-    if (cogBadge) {
-      cogBadge.position.set(cogX, H + 0.34, cogZ);
-      cogBadge.renderOrder = 26;
-      group.add(cogBadge);
+    if (showCogBadge) {
+      const cogBadge = createLabelSprite(
+        `CoG ${cog.longitudinalPct.toFixed(0)}%`,
+        {
+          background: 'rgba(17, 22, 28, 0.92)',
+          textColor: '#f8fafc',
+          borderColor: cogHex,
+          accentColor: cogHex,
+          fontSizePx: 24,
+          paddingX: 14,
+          paddingY: 7,
+        },
+        Math.max(0.18, Math.min(0.24, W * 0.1)),
+      );
+      if (cogBadge) {
+        cogBadge.position.set(cogX, H + 0.32, cogZ);
+        cogBadge.renderOrder = 26;
+        group.add(cogBadge);
+      }
     }
   }
 
@@ -795,6 +676,7 @@ export function buildContainerGroup(
       floorMaterial,
       frameMaterial,
       wallGlassMaterial,
+      cutawayWallMaterial,
       bulkheadMaterial,
       doorLeafMaterial,
       doorTrimMaterial,

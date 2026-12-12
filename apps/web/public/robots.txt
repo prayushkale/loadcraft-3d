@@ -1,4 +1,3 @@
-# Placeholder host: replace https://load.prayush.dev with the production origin at deploy.
 User-agent: *
 Allow: /
 

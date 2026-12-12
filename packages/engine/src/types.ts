@@ -12,6 +12,21 @@ export interface ObstacleZone {
   dx: number; dy: number; dz: number;   // extents in mm
 }
 
+export type VehicleChassisType = 'iso_container' | 'rigid_truck' | 'tractor_semitrailer';
+export type AxleGroupKind = 'steer' | 'drive' | 'trailer';
+
+export interface AxleStationSpec {
+  id: string;
+  label: string;
+  kind: AxleGroupKind;
+  /** Longitudinal position in mm relative to container front bulkhead (X=0). May be negative when under a forward cab. */
+  xMm: number;
+  maxKg: number;
+  dualTires: boolean;
+  /** Maps back to the primary front/rear equilibrium pair. */
+  group: 'front' | 'rear';
+}
+
 export interface AxleSpec {
   frontAxleXMm: number;       // distance from bulkhead (x=0) to front axle/kingpin
   rearAxleXMm: number;        // distance from bulkhead (x=0) to rear axle center
@@ -19,6 +34,32 @@ export interface AxleSpec {
   maxRearAxleKg: number;      // max allowable cargo + tare share on rear axle
   tareWeightKg: number;       // empty container/truck body tare weight
   tareCogXMm: number;         // tare CoG along X (defaults to lengthMm * 0.48)
+  chassisType?: VehicleChassisType;
+  axleStations?: readonly AxleStationSpec[];
+}
+
+export interface AxleStationLoad {
+  id: string;
+  label: string;
+  kind: AxleGroupKind;
+  xMm: number;
+  loadKg: number;
+  maxKg: number;
+  utilizationPct: number;
+  leftWheelKg: number;
+  rightWheelKg: number;
+  dualTires: boolean;
+  status: 'safe' | 'warning' | 'overloaded';
+}
+
+export interface DetailedAxleLoadResult extends AxleLoadResult {
+  chassisType: VehicleChassisType;
+  stations: AxleStationLoad[];
+  leftSideKg: number;
+  rightSideKg: number;
+  leftSidePct: number;
+  rightSidePct: number;
+  lateralStatus: 'safe' | 'warning' | 'overloaded';
 }
 
 export interface ContainerSpec {

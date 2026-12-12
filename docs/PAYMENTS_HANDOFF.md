@@ -4,7 +4,7 @@ Self-contained brief for a **separate future session** that sets up deployment +
 
 ## 0. Machine / tooling facts (verified)
 - **Wrangler is NOT on the global PATH** (`wrangler: command not found`). Use the project-local binary: `cd apps/worker && pnpm exec wrangler <cmd>` (v4.164.0). Same for Pages deploys.
-- Wrangler is **already authenticated** via OAuth on this machine (`pnpm exec wrangler whoami` → account `c24197bd41cdf73cf298f623c2626916`). No `wrangler login` needed. (It warns about missing `k2.*` scopes — irrelevant to Workers/D1/Pages.)
+- Wrangler is **already authenticated** via OAuth on this machine (`pnpm exec wrangler whoami` → account `<your-cloudflare-account-id>`). No `wrangler login` needed. (It warns about missing `k2.*` scopes — irrelevant to Workers/D1/Pages.)
 - Cloudflare MCP (`mcp__plugin_cloudflare_cloudflare__*`) is also available to Claude sessions for inspecting deployed resources; use Wrangler for deploys.
 - Local dev: `pnpm --filter @loadcraft/web dev` (Vite, :5173). Worker unit tests: `pnpm --filter @loadcraft/worker test` (30 tests, in-memory D1 mock).
 

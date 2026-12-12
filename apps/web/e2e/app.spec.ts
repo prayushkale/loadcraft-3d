@@ -152,33 +152,33 @@ test('Best Vehicle Fit compares several vehicles and applies the selected one', 
   await waitForSolve(page);
 });
 
-test('Export PDF downloads a valid free summary', async ({ page }) => {
+test('Export PDF downloads a full unwatermarked multi-page warehouse PDF for free', async ({ page }) => {
   await openStudio(page);
-  const free = await downloadPdf(page, 'free-summary.pdf');
-  expect(free.length).toBeGreaterThan(15000);
-  expect(free.toString('latin1')).toContain('LOADCRAFT 3D FREE PREVIEW');
-});
-
-test('upgrade switches currencies and unlocks a larger, unwatermarked warehouse PDF', async ({ page }) => {
-  await openStudio(page);
-  const free = await downloadPdf(page);
-  await page.getByTestId('upgrade-btn').click();
-  const modal = page.getByTestId('upgrade-modal');
-  const currency = modal.getByTestId('currency-toggle');
-  await expect(currency).toBeVisible();
-  const initial = await currency.getAttribute('data-currency');
-  await currency.click();
-  await expect(currency).toHaveAttribute('data-currency', initial === 'USD' ? 'INR' : 'USD');
-  await modal.getByTestId('unlock-demo-pro').click();
-  await expect(modal.getByTestId('license-active')).toBeVisible();
-  await modal.getByTestId('upgrade-modal-close').click();
-  await expect(page.getByTestId('pro-badge')).toBeVisible();
-  const pro = await downloadPdf(page, 'pro-warehouse.pdf');
-  const pdfText = pro.toString('latin1');
-  expect(pro.length).toBeGreaterThan(15000);
-  expect(pro.length).toBeGreaterThan(free.length);
+  const pdf = await downloadPdf(page, 'warehouse-plan.pdf');
+  const pdfText = pdf.toString('latin1');
+  expect(pdf.length).toBeGreaterThan(15000);
   expect(pdfText).not.toContain('LOADCRAFT 3D FREE PREVIEW');
   expect([...pdfText.matchAll(/\/Type\s*\/Page\b/g)].length).toBeGreaterThan(1);
+});
+
+test('3D Tire Loads overlay, ISO trailer toggle, and Daylight/Night theme switch work cleanly', async ({ page }) => {
+  await openStudio(page);
+  await expect(page.getByTestId('tire-load-axles')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('iso-trailer-toggle')).toHaveAttribute('aria-pressed', 'true');
+
+  await page.getByTestId('tire-load-balance').click();
+  await expect(page.getByTestId('tire-load-balance')).toHaveAttribute('aria-pressed', 'true');
+
+  await page.getByTestId('tire-load-off').click();
+  await expect(page.getByTestId('tire-load-off')).toHaveAttribute('aria-pressed', 'true');
+
+  await page.getByTestId('iso-trailer-toggle').click();
+  await expect(page.getByTestId('iso-trailer-toggle')).toHaveAttribute('aria-pressed', 'false');
+
+  await page.getByTestId('theme-toggle-btn').click();
+  await expect(page.getByTestId('studio-layout')).toHaveAttribute('data-theme', 'night');
+  await page.getByTestId('theme-toggle-btn').click();
+  await expect(page.getByTestId('studio-layout')).toHaveAttribute('data-theme', 'daylight');
 });
 
 test('instant share round-trips to the 390 × 844 warehouse viewer', async ({ page }) => {
@@ -225,10 +225,14 @@ test('studio links use History API and SEO calculators render their preloaded st
   await waitForSolve(page);
   await expect(page.getByTestId('preset-select')).toHaveValue(indiaPreset);
   const initialDocument = await page.evaluate(() => performance.timeOrigin);
-  await page.getByRole('link', { name: 'Pricing', exact: true }).click();
-  await expect(page).toHaveURL(/\/pricing$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Pricing' })).toBeVisible();
+  await page.getByTestId('about-guides-link').click();
+  await expect(page).toHaveURL(/\/about$/);
+  await expect(page.getByRole('heading', { level: 1, name: /Open-source 3D truck/i })).toBeVisible();
   expect(await page.evaluate(() => performance.timeOrigin)).toBe(initialDocument);
+  await page.getByRole('link', { name: 'Credits', exact: true }).click();
+  await expect(page).toHaveURL(/\/credits$/);
+  await expect(page.getByRole('heading', { level: 1, name: /3D Vehicle Models/i })).toBeVisible();
+  await page.goBack();
   await page.goBack();
   await expect(page.getByTestId('studio-layout')).toBeVisible();
 

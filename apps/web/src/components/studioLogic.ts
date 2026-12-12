@@ -8,6 +8,7 @@ import type { CameraPreset } from '../three/ViewportController';
 
 export type ShortcutAction =
   | { type: 'toggle-play' }
+  | { type: 'toggle-tire-loads' }
   | { type: 'undo' }
   | { type: 'redo' }
   | { type: 'camera'; preset: CameraPreset };
@@ -45,6 +46,9 @@ export function resolveShortcut(e: ShortcutKeyEvent, ctx: ShortcutContext): Shor
 
   if (e.key === ' ' || e.key === 'Spacebar') {
     return ctx.isActivatableTarget ? null : { type: 'toggle-play' };
+  }
+  if (!e.shiftKey && k === 'w') {
+    return { type: 'toggle-tire-loads' };
   }
   if (!e.shiftKey && /^[1-5]$/.test(e.key)) {
     const preset = CAMERA_SHORTCUTS[Number(e.key) - 1];

@@ -47,6 +47,12 @@ function useStudioShortcuts(setCameraPreset: ReturnType<typeof useStudio>['setCa
           s.setPlaying(!s.isPlaying);
           break;
         }
+        case 'toggle-tire-loads': {
+          const next = s.tireLoadMode === 'off' ? 'axles' : s.tireLoadMode === 'axles' ? 'balance' : 'off';
+          s.setTireLoadMode(next);
+          if (next === 'balance') setCameraRef.current('rear_balance');
+          break;
+        }
         case 'undo':
           s.undo();
           break;
@@ -76,6 +82,11 @@ export function ViewportCanvas() {
   const currentStepCount = usePlannerStore((s) => s.currentStepCount);
   const colorMode = usePlannerStore((s) => s.colorMode);
   const xrayMode = usePlannerStore((s) => s.xrayMode);
+  const tireLoadMode = usePlannerStore((s) => s.tireLoadMode);
+  const mountIsoOnTrailer = usePlannerStore((s) => s.mountIsoOnTrailer);
+  const bodyStyle = usePlannerStore((s) => s.bodyStyle);
+  const themeMode = usePlannerStore((s) => s.themeMode);
+  const weightUnit = usePlannerStore((s) => s.weightUnit);
   const selectedInstanceId = usePlannerStore((s) => s.selectedInstanceId);
   const previewGhost = usePlannerStore((s) => s.previewGhost);
 
@@ -137,11 +148,29 @@ export function ViewportCanvas() {
         xrayMode,
         selectedInstanceId,
         previewGhost,
+        tireLoadMode,
+        mountIsoOnTrailer,
+        bodyStyle,
+        themeMode,
+        weightUnit,
       });
     } catch (err) {
       console.error('[LoadCraft] viewport setPlan failed', err);
     }
-  }, [activeLoad, currentStepCount, colorMode, xrayMode, selectedInstanceId, previewGhost, viewportStatus]);
+  }, [
+    activeLoad,
+    currentStepCount,
+    colorMode,
+    xrayMode,
+    tireLoadMode,
+    mountIsoOnTrailer,
+    bodyStyle,
+    themeMode,
+    weightUnit,
+    selectedInstanceId,
+    previewGhost,
+    viewportStatus,
+  ]);
 
   // Re-apply the chosen camera after (re)initialisation.
   useEffect(() => {
@@ -162,15 +191,15 @@ export function ViewportCanvas() {
       {hover && viewportStatus === 'ready' ? (
         <div
           role="tooltip"
-          className="pointer-events-none absolute z-10 border border-zinc-700 bg-zinc-950/95 px-2 py-1 text-[11px] text-zinc-200 shadow-lg"
+          className="pointer-events-none absolute z-10 border border-[var(--border-strong)] bg-[var(--surface-card)] px-2.5 py-1.5 text-[11px] text-[var(--ink-primary)] shadow-lg"
           style={{ left: hover.x + 14, top: hover.y + 14 }}
         >
           <div className="flex items-center gap-1.5">
-            <span aria-hidden className="h-2 w-2" style={{ backgroundColor: hover.item.color }} />
+            <span aria-hidden className="h-2.5 w-2.5 shrink-0" style={{ backgroundColor: hover.item.color }} />
             <span className="lc-num font-semibold">{hover.item.sku}</span>
-            <span className="text-zinc-500">#{hover.item.stepIndex}</span>
+            <span className="text-[var(--ink-muted)]">#{hover.item.stepIndex}</span>
           </div>
-          <div className="lc-num text-zinc-400">
+          <div className="lc-num text-[var(--ink-secondary)]">
             {len(hover.item.dx)} × {len(hover.item.dz)} × {len(hover.item.dy)} · {wt(hover.item.weightKg)}
           </div>
         </div>
@@ -178,11 +207,11 @@ export function ViewportCanvas() {
 
       {initError ? (
         <div role="alert" className="lc-blueprint absolute inset-0 z-20 flex items-center justify-center p-6" data-testid="viewport-fallback">
-          <div className="max-w-sm border border-zinc-700 bg-zinc-950/95 p-5 text-center">
-            <MonitorX size={28} className="mx-auto text-amber-300" aria-hidden />
-            <h2 className="mt-3 text-sm font-semibold text-white">3D view unavailable</h2>
-            <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">{initError}</p>
-            <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">
+          <div className="max-w-sm border border-[var(--border-strong)] bg-[var(--surface-card)] p-5 text-center shadow-lg">
+            <MonitorX size={28} className="mx-auto text-[var(--status-warn)]" aria-hidden />
+            <h2 className="mt-3 font-display text-sm font-semibold text-[var(--ink-primary)]">3D view unavailable</h2>
+            <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-secondary)]">{initError}</p>
+            <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
               Packing, KPIs, axle loads, the step list and PDF export still work. Try enabling hardware acceleration or another browser for the 3D view.
             </p>
             <Button className="mt-4" size="sm" variant="secondary" onClick={() => setAttempt((a) => a + 1)} testId="viewport-retry-btn">

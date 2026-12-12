@@ -1,7 +1,7 @@
 import { Check, Copy, Crown, ExternalLink, Link, LoaderCircle, QrCode, Share2, Smartphone } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { buildSharedPlanPayload, encodePlanToHash, type ShareablePlanState } from '../store/shareCodec';
-import { selectIsPro, usePlannerStore } from '../store/usePlannerStore';
+import { isSaasMonetizationEnabled, selectIsPro, usePlannerStore } from '../store/usePlannerStore';
 import { copyToClipboard, postJson } from './api';
 import { QR_MAX_BYTES, encodeQr, qrToSvgPath } from './qr';
 import { useStudio } from './studioContext';
@@ -21,11 +21,12 @@ function CopyRow({ label, value, testId }: { label: string; value: string; testI
           value={value}
           aria-label={label}
           onFocus={(e) => e.currentTarget.select()}
-          className="lc-num h-8 min-w-0 flex-1 border border-r-0 border-zinc-700 bg-zinc-950 px-2 text-[11.5px] text-zinc-300 focus:border-cyan-400 focus:outline-none"
+          className="lc-num h-8 min-w-0 flex-1 rounded-l-[4px] border border-r-0 border-[var(--lc-border)] bg-[var(--lc-bg-panel)] px-2 text-base text-[var(--lc-ink-primary)] focus:border-[var(--lc-accent)] focus:outline-none sm:text-[11.5px]"
         />
         <Button
           testId={testId}
           variant={copied === 'ok' ? 'secondary' : 'primary'}
+          className="rounded-l-none"
           onClick={async () => {
             const ok = await copyToClipboard(value);
             setCopied(ok ? 'ok' : 'fail');
@@ -52,7 +53,7 @@ function QrBlock({ text }: { text: string }) {
 
   if (!code) {
     return (
-      <div className="flex h-[168px] w-[168px] shrink-0 flex-col items-center justify-center gap-1.5 border border-dashed border-zinc-700 p-3 text-center text-[10.5px] text-zinc-500" data-testid="share-qr-fallback">
+      <div className="flex h-[168px] w-[168px] shrink-0 flex-col items-center justify-center gap-1.5 rounded-[4px] border border-dashed border-[var(--lc-border-strong)] p-3 text-center text-[10.5px] text-[var(--lc-ink-muted)]" data-testid="share-qr-fallback">
         <QrCode size={20} aria-hidden />
         Plan link is too long for a QR code. Create a short link to get a scannable code.
       </div>
@@ -68,10 +69,10 @@ function QrBlock({ text }: { text: string }) {
       role="img"
       aria-label="QR code for the warehouse view link"
       shapeRendering="crispEdges"
-      className="shrink-0 border border-zinc-700"
+      className="shrink-0 rounded-[4px] border border-[var(--lc-border)]"
     >
       <rect width={dim} height={dim} fill="#ffffff" />
-      <path d={qrToSvgPath(code, 4)} fill="#09090b" />
+      <path d={qrToSvgPath(code, 4)} fill="#11161C" />
     </svg>
   );
 }
@@ -86,6 +87,7 @@ export function ShareModal({ open, onClose }: { open: boolean; onClose: () => vo
   const meta = usePlannerStore((s) => s.shipmentMeta);
   const licenseKey = usePlannerStore((s) => s.license.key);
   const isPro = usePlannerStore(selectIsPro);
+  const saasMode = isSaasMonetizationEnabled();
   const [short, setShort] = useState<ShortState>({ status: 'idle' });
 
   const planState = useMemo<ShareablePlanState>(
@@ -101,7 +103,6 @@ export function ShareModal({ open, onClose }: { open: boolean; onClose: () => vo
     }
   }, [open, planState]);
 
-  // A different plan invalidates a previously created short link.
   useEffect(() => setShort({ status: 'idle' }), [planState]);
 
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
@@ -123,7 +124,7 @@ export function ShareModal({ open, onClose }: { open: boolean; onClose: () => vo
     } else if (res.status === 0) {
       setShort({ status: 'error', message: "Couldn't reach the share server. The instant link above works offline." });
     } else if (res.status === 503 || res.status === 404) {
-      setShort({ status: 'error', message: 'Short links are not configured on this deployment. Use the instant link above.' });
+      setShort({ status: 'error', message: 'Short links require the optional Cloudflare Worker + D1 backend. Use the instant link above (works offline).' });
     } else {
       const msg = typeof res.body === 'object' && res.body !== null ? (res.body as Record<string, unknown>).message : null;
       setShort({ status: 'error', message: typeof msg === 'string' ? msg : `Short link failed (HTTP ${res.status}).` });
@@ -136,7 +137,7 @@ export function ShareModal({ open, onClose }: { open: boolean; onClose: () => vo
       onClose={onClose}
       size="lg"
       testId="share-modal"
-      icon={<Share2 size={15} className="text-cyan-300" aria-hidden />}
+      icon={<Share2 size={15} className="text-[var(--lc-accent)]" aria-hidden />}
       title="Share 3D load plan"
       description="Anyone with the link opens this exact plan — no login. The instant link stores the whole plan inside the URL; nothing is uploaded."
     >
@@ -151,25 +152,25 @@ export function ShareModal({ open, onClose }: { open: boolean; onClose: () => vo
               <Notice tone="warn">This link is {hash.length.toLocaleString('en-US')} characters. Some chat apps truncate long URLs — a short link is safer.</Notice>
             ) : null}
 
-            <div className="border border-zinc-800 bg-zinc-950/60 p-2.5">
-              <div className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-zinc-200">
-                <Link size={13} aria-hidden /> Short link <span className="text-zinc-500">/view/…</span>
+            <div className="rounded-[4px] border border-[var(--lc-border)] bg-[var(--lc-bg-panel)] p-2.5">
+              <div className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-[var(--lc-ink-primary)]">
+                <Link size={13} aria-hidden /> Short link <span className="text-[var(--lc-ink-muted)]">/view/…</span>
               </div>
-              {isPro ? (
+              {isPro || !saasMode ? (
                 <>
                   <Button size="sm" variant="secondary" testId="create-short-link-btn" disabled={short.status === 'loading' || short.status === 'ok'} onClick={() => void createShortLink()}>
                     {short.status === 'loading' ? <LoaderCircle size={13} className="animate-spin" aria-hidden /> : <Link size={13} aria-hidden />}
                     {short.status === 'ok' ? 'Short link created' : 'Create short link'}
                   </Button>
                   {short.status === 'error' ? (
-                    <p role="alert" className="mt-1.5 text-[11px] text-amber-300">
+                    <p role="alert" className="mt-1.5 text-[11px] text-[var(--lc-warn)]">
                       {short.message}
                     </p>
                   ) : null}
-                  {short.status === 'ok' ? <p className="lc-num mt-1.5 break-all text-[11px] text-emerald-300" data-testid="short-link-url">{short.url}</p> : null}
+                  {short.status === 'ok' ? <p className="lc-num mt-1.5 break-all text-[11px] text-[var(--lc-safe)]" data-testid="short-link-url">{short.url}</p> : null}
                 </>
               ) : (
-                <div className="flex items-center justify-between gap-2 text-[11px] text-zinc-400">
+                <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--lc-ink-secondary)]">
                   <span>Short cloud links (30 days to 1 year) come with paid plans.</span>
                   <Button size="xs" variant="secondary" onClick={() => openModal('upgrade')}>
                     <Crown size={11} aria-hidden /> Unlock
@@ -186,10 +187,10 @@ export function ShareModal({ open, onClose }: { open: boolean; onClose: () => vo
               target="_blank"
               rel="noopener"
               data-testid="open-mobile-view-btn"
-              className="inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap border border-zinc-700 bg-zinc-800 px-3 text-xs text-zinc-100 hover:border-zinc-500"
+              className="inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-[4px] border border-[var(--lc-border)] bg-[var(--lc-bg-panel)] px-3 text-xs font-medium text-[var(--lc-ink-primary)] hover:border-[var(--lc-border-strong)]"
             >
               <Smartphone size={13} aria-hidden /> Open Mobile Warehouse View
-              <ExternalLink size={11} aria-hidden className="text-zinc-500" />
+              <ExternalLink size={11} aria-hidden className="text-[var(--lc-ink-muted)]" />
             </a>
           </div>
         </div>

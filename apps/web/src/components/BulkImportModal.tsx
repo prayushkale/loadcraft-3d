@@ -87,12 +87,12 @@ export function BulkImportModal({ open, onClose }: { open: boolean; onClose: () 
       onClose={onClose}
       size="lg"
       testId="bulk-import-modal"
-      icon={<FileSpreadsheet size={15} className="text-cyan-300" aria-hidden />}
+      icon={<FileSpreadsheet size={15} className="text-[var(--lc-accent)]" aria-hidden />}
       title="Bulk import cargo"
       description="Paste rows straight from Excel / Google Sheets, or upload a .csv / .xlsx manifest. Headers are matched automatically."
       footer={
         <>
-          <a href="/sample-manifest.csv" download="loadcraft-sample-manifest.csv" className="mr-auto inline-flex h-8 items-center gap-1.5 text-xs text-zinc-400 hover:text-white">
+          <a href="/sample-manifest.csv" download="loadcraft-sample-manifest.csv" className="mr-auto inline-flex h-8 items-center gap-1.5 text-xs text-[var(--lc-ink-secondary)] hover:text-[var(--lc-ink-primary)]">
             <Download size={13} aria-hidden /> Sample CSV template
           </a>
           <Segmented
@@ -143,7 +143,7 @@ export function BulkImportModal({ open, onClose }: { open: boolean; onClose: () 
             placeholder={PLACEHOLDER}
             spellCheck={false}
             rows={7}
-            className="lc-num w-full resize-y border border-zinc-700 bg-zinc-950 p-2 text-[12px] text-zinc-100 placeholder:text-zinc-600 focus:border-cyan-400 focus:outline-none"
+            className="lc-num w-full resize-y rounded-[4px] border border-[var(--lc-border)] bg-[var(--lc-bg-panel)] p-2 text-base text-[var(--lc-ink-primary)] placeholder:text-[var(--lc-ink-muted)] focus:border-[var(--lc-accent)] focus:outline-none sm:text-[12px]"
           />
         </TabPanel>
       ) : (
@@ -170,7 +170,7 @@ export function BulkImportModal({ open, onClose }: { open: boolean; onClose: () 
               const f = e.dataTransfer.files[0];
               if (f) void parseFile(f);
             }}
-            className="flex w-full flex-col items-center justify-center gap-1.5 border border-dashed border-zinc-600 bg-zinc-950 px-4 py-8 text-xs text-zinc-400 hover:border-cyan-500 hover:text-zinc-200"
+            className="flex w-full flex-col items-center justify-center gap-1.5 rounded-[4px] border border-dashed border-[var(--lc-border-strong)] bg-[var(--lc-bg-panel)] px-4 py-8 text-xs text-[var(--lc-ink-secondary)] hover:border-[var(--lc-accent)] hover:text-[var(--lc-ink-primary)]"
           >
             <Upload size={20} aria-hidden />
             {fileBusy ? 'Reading file…' : fileName ? `Loaded ${fileName} — click to choose another` : 'Drop a .csv or .xlsx file here, or click to browse'}
@@ -204,19 +204,19 @@ export function BulkImportModal({ open, onClose }: { open: boolean; onClose: () 
               Free plan previews the first {FREE_LIMITS.maxSkus} SKUs of an import ({items.length} found). Unlock to import the full manifest.
             </Notice>
           ) : null}
-          <div className="text-[11px] text-zinc-400" aria-live="polite">
-            <span className="lc-num text-zinc-200">{items.length}</span> SKUs parsed
+          <div className="text-[11px] text-[var(--lc-ink-secondary)]" aria-live="polite">
+            <span className="lc-num font-semibold text-[var(--lc-ink-primary)]">{items.length}</span> SKUs parsed
             {result.skippedRows > 0 ? (
               <>
                 {' '}
-                · <span className="lc-num text-amber-300">{result.skippedRows}</span> rows skipped
+                · <span className="lc-num font-semibold text-[var(--lc-warn)]">{result.skippedRows}</span> rows skipped
               </>
             ) : null}
           </div>
           {items.length > 0 ? (
-            <div className="lc-scroll max-h-56 overflow-auto border border-zinc-800">
+            <div className="lc-scroll max-h-56 overflow-auto rounded-[4px] border border-[var(--lc-border)]">
               <table className="w-full text-left text-[11px]" data-testid="import-preview-table">
-                <thead className="sticky top-0 bg-zinc-900 text-[10px] uppercase tracking-wide text-zinc-500">
+                <thead className="sticky top-0 bg-[var(--lc-bg-panel)] text-[10px] uppercase tracking-wide text-[var(--lc-ink-muted)]">
                   <tr>
                     <th className="px-2 py-1.5 font-medium">SKU</th>
                     <th className="px-2 py-1.5 font-medium">Name</th>
@@ -229,19 +229,19 @@ export function BulkImportModal({ open, onClose }: { open: boolean; onClose: () 
                 </thead>
                 <tbody className="lc-num">
                   {items.map((it, i) => (
-                    <tr key={it.id} className={cx('border-t border-zinc-800', limited && i >= FREE_LIMITS.maxSkus && 'opacity-35')}>
-                      <td className="px-2 py-1 text-zinc-100">
-                        <span aria-hidden className="mr-1.5 inline-block h-2 w-2 align-middle" style={{ backgroundColor: it.color }} />
+                    <tr key={it.id} className={cx('border-t border-[var(--lc-border)]', limited && i >= FREE_LIMITS.maxSkus && 'opacity-35')}>
+                      <td className="px-2 py-1 text-[var(--lc-ink-primary)]">
+                        <span aria-hidden className="mr-1.5 inline-block h-2 w-2 rounded-[2px] align-middle" style={{ backgroundColor: it.color }} />
                         {it.sku}
                       </td>
-                      <td className="max-w-[160px] truncate px-2 py-1 font-sans text-zinc-300">{it.name}</td>
-                      <td className="px-2 py-1 text-zinc-400">{it.shape}</td>
-                      <td className="px-2 py-1 text-right text-zinc-200">
+                      <td className="max-w-[160px] truncate px-2 py-1 font-sans text-[var(--lc-ink-secondary)]">{it.name}</td>
+                      <td className="px-2 py-1 text-[var(--lc-ink-muted)]">{it.shape}</td>
+                      <td className="px-2 py-1 text-right text-[var(--lc-ink-primary)]">
                         {Math.round(it.lengthMm)}×{Math.round(it.widthMm)}×{Math.round(it.heightMm)}
                       </td>
-                      <td className="px-2 py-1 text-right text-zinc-200">{Number(it.weightKg.toFixed(2))}</td>
-                      <td className="px-2 py-1 text-right text-zinc-200">{it.quantity}</td>
-                      <td className="px-2 py-1 text-right text-zinc-400">{it.stopNumber}</td>
+                      <td className="px-2 py-1 text-right text-[var(--lc-ink-primary)]">{Number(it.weightKg.toFixed(2))}</td>
+                      <td className="px-2 py-1 text-right text-[var(--lc-ink-primary)]">{it.quantity}</td>
+                      <td className="px-2 py-1 text-right text-[var(--lc-ink-muted)]">{it.stopNumber}</td>
                     </tr>
                   ))}
                 </tbody>

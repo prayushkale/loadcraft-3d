@@ -1,4 +1,4 @@
-// Shared studio UI primitives: dense, sharp-edged, keyboard accessible.
+// Shared studio UI primitives: architectural daylight/night tokens, keyboard accessible, WCAG AA.
 import { X } from 'lucide-react';
 import {
   useEffect,
@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { usePlannerStore } from '../store/usePlannerStore';
 
 export function cx(...classes: Array<string | false | null | undefined>): string {
   return classes.filter(Boolean).join(' ');
@@ -24,19 +25,21 @@ type ButtonSize = 'xs' | 'sm' | 'md';
 
 const VARIANT: Record<ButtonVariant, string> = {
   primary:
-    'bg-cyan-400 text-cyan-950 border-cyan-300 hover:bg-cyan-300 disabled:bg-zinc-700 disabled:text-zinc-400 disabled:border-zinc-700 font-semibold',
+    'bg-[var(--accent-primary)] text-[var(--accent-ink)] border-[var(--accent-primary)] hover:bg-[var(--accent-hover)] hover:border-[var(--accent-hover)] disabled:opacity-45 font-semibold',
   secondary:
-    'bg-zinc-800 text-zinc-100 border-zinc-700 hover:bg-zinc-700 hover:border-zinc-600 disabled:text-zinc-500 disabled:hover:bg-zinc-800',
+    'bg-[var(--surface-card)] text-[var(--ink-primary)] border-[var(--border-strong)] hover:bg-[var(--surface-subtle)] disabled:opacity-45 font-medium',
   outline:
-    'bg-transparent text-zinc-200 border-zinc-700 hover:border-zinc-500 hover:text-white disabled:text-zinc-600',
-  ghost: 'bg-transparent text-zinc-300 border-transparent hover:bg-zinc-800 hover:text-white disabled:text-zinc-600',
-  danger: 'bg-transparent text-red-300 border-red-900/70 hover:bg-red-950 hover:border-red-700 disabled:text-zinc-600',
+    'bg-transparent text-[var(--ink-primary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-subtle)] disabled:opacity-40 font-medium',
+  ghost:
+    'bg-transparent text-[var(--ink-secondary)] border-transparent hover:bg-[var(--surface-subtle)] hover:text-[var(--ink-primary)] disabled:opacity-40',
+  danger:
+    'bg-transparent text-[var(--status-danger)] border-[var(--status-danger-border)] hover:bg-[var(--status-danger-bg)] disabled:opacity-40 font-medium',
 };
 
 const SIZE: Record<ButtonSize, string> = {
-  xs: 'h-6 px-1.5 text-[11px] gap-1',
-  sm: 'h-7 px-2 text-xs gap-1.5',
-  md: 'h-8 px-3 text-[13px] gap-2',
+  xs: 'h-7 px-2 text-[11px] gap-1',
+  sm: 'h-8 px-2.5 text-xs gap-1.5',
+  md: 'h-9 px-3 text-[13px] gap-2',
 };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -51,7 +54,7 @@ export function Button({ variant = 'secondary', size = 'md', className, testId, 
       type={type}
       data-testid={testId}
       className={cx(
-        'inline-flex shrink-0 items-center justify-center whitespace-nowrap border transition-colors disabled:cursor-not-allowed',
+        'inline-flex shrink-0 items-center justify-center whitespace-nowrap border transition-colors duration-150 disabled:cursor-not-allowed',
         VARIANT[variant],
         SIZE[size],
         className,
@@ -67,7 +70,7 @@ export interface IconButtonProps extends Omit<ButtonProps, 'children'> {
 }
 
 export function IconButton({ label, icon, size = 'sm', className, ...rest }: IconButtonProps) {
-  const square = size === 'xs' ? 'w-6 px-0' : size === 'sm' ? 'w-7 px-0' : 'w-8 px-0';
+  const square = size === 'xs' ? 'w-7 px-0' : size === 'sm' ? 'w-8 px-0' : 'w-9 px-0';
   return (
     <Button aria-label={label} title={label} size={size} className={cx(square, className)} {...rest}>
       {icon}
@@ -106,7 +109,11 @@ export function Segmented<T extends string>({
   stretch?: boolean;
 }) {
   return (
-    <div role="group" aria-label={ariaLabel} className={cx('inline-flex border border-zinc-700 bg-zinc-900', stretch && 'flex w-full', className)}>
+    <div
+      role="group"
+      aria-label={ariaLabel}
+      className={cx('inline-flex border border-[var(--border-subtle)] bg-[var(--surface-panel)]', stretch && 'flex w-full', className)}
+    >
       {options.map((opt, i) => {
         const active = opt.value === value;
         return (
@@ -119,11 +126,13 @@ export function Segmented<T extends string>({
             disabled={opt.disabled}
             onClick={() => onChange(opt.value)}
             className={cx(
-              'inline-flex items-center justify-center gap-1 whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-40',
-              size === 'xs' ? 'h-6 px-1.5 text-[11px]' : 'h-7 px-2.5 text-xs',
-              i > 0 && 'border-l border-zinc-700',
+              'inline-flex items-center justify-center gap-1 whitespace-nowrap transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40',
+              size === 'xs' ? 'h-7 px-2 text-[11px]' : 'h-8 px-2.5 text-xs',
+              i > 0 && 'border-l border-[var(--border-subtle)]',
               stretch && 'flex-1',
-              active ? 'bg-zinc-100 text-zinc-950 font-semibold' : 'text-zinc-300 hover:bg-zinc-800 hover:text-white',
+              active
+                ? 'bg-[var(--ink-primary)] text-[var(--surface-card)] font-semibold'
+                : 'text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink-primary)]',
             )}
           >
             {opt.icon}
@@ -141,15 +150,15 @@ export function Segmented<T extends string>({
 
 export function FieldLabel({ htmlFor, children, hint }: { htmlFor?: string; children: ReactNode; hint?: ReactNode }) {
   return (
-    <label htmlFor={htmlFor} className="mb-1 flex items-baseline justify-between gap-2 text-[11px] font-medium uppercase tracking-wide text-zinc-400">
+    <label htmlFor={htmlFor} className="mb-1 flex items-baseline justify-between gap-2 text-[11px] font-medium text-[var(--ink-secondary)]">
       <span>{children}</span>
-      {hint ? <span className="normal-case tracking-normal text-zinc-500">{hint}</span> : null}
+      {hint ? <span className="text-[10.5px] font-normal text-[var(--ink-muted)]">{hint}</span> : null}
     </label>
   );
 }
 
 const inputBase =
-  'h-8 w-full border border-zinc-700 bg-zinc-950 px-2 text-[13px] text-zinc-100 placeholder:text-zinc-600 hover:border-zinc-600 focus:border-cyan-400 focus:outline-none disabled:opacity-50';
+  'h-9 w-full border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 text-[13px] max-md:text-base text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus:outline-none disabled:opacity-50';
 
 export function NumberField({
   label,
@@ -236,7 +245,7 @@ export function NumberField({
           className={cx(inputBase, 'lc-num text-right', unit && 'pr-9')}
         />
         {unit ? (
-          <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-[11px] text-zinc-500">{unit}</span>
+          <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-[11px] text-[var(--ink-muted)]">{unit}</span>
         ) : null}
       </div>
     </div>
@@ -337,11 +346,11 @@ export function Toggle({
   return (
     <div className="flex items-start justify-between gap-3 py-1.5">
       <div className="min-w-0">
-        <label htmlFor={id} className="flex items-center gap-2 text-[13px] text-zinc-200">
+        <label htmlFor={id} className="flex items-center gap-2 text-[13px] font-medium text-[var(--ink-primary)]">
           {label}
           {badge}
         </label>
-        {description ? <p className="mt-0.5 text-[11px] leading-snug text-zinc-500">{description}</p> : null}
+        {description ? <p className="mt-0.5 text-[11.5px] leading-snug text-[var(--ink-secondary)]">{description}</p> : null}
       </div>
       <button
         id={id}
@@ -352,15 +361,17 @@ export function Toggle({
         disabled={disabled}
         onClick={() => onChange(!checked)}
         className={cx(
-          'relative mt-0.5 h-[18px] w-8 shrink-0 border transition-colors disabled:opacity-40',
-          checked ? 'border-cyan-300 bg-cyan-400' : 'border-zinc-600 bg-zinc-800',
+          'relative mt-0.5 h-5 w-9 shrink-0 border transition-colors duration-150 disabled:opacity-40',
+          checked
+            ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]'
+            : 'border-[var(--border-strong)] bg-[var(--surface-subtle)]',
         )}
       >
         <span
           aria-hidden
           className={cx(
-            'absolute top-[2px] h-3 w-3 transition-transform',
-            checked ? 'translate-x-[15px] bg-zinc-950' : 'translate-x-[2px] bg-zinc-400',
+            'absolute top-[2px] h-3.5 w-3.5 transition-transform duration-150',
+            checked ? 'translate-x-[17px] bg-[var(--accent-ink)]' : 'translate-x-[2px] bg-[var(--ink-secondary)]',
           )}
         />
       </button>
@@ -369,7 +380,7 @@ export function Toggle({
 }
 
 // ---------------------------------------------------------------------------
-// Layout bits
+// Layout & Telemetry Primitives
 // ---------------------------------------------------------------------------
 
 export function Section({
@@ -388,10 +399,10 @@ export function Section({
   testId?: string;
 }) {
   return (
-    <section data-testid={testId} className={cx('border-b border-zinc-800 px-3 py-3', className)}>
+    <section data-testid={testId} className={cx('border-b border-[var(--border-subtle)] px-3.5 py-3.5', className)}>
       <header className="mb-2.5 flex items-center justify-between gap-2">
-        <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-zinc-400">
-          {icon}
+        <h3 className="font-display flex items-center gap-1.5 text-[11.5px] font-semibold tracking-tight text-[var(--ink-primary)]">
+          {icon ? <span className="text-[var(--accent-primary)]">{icon}</span> : null}
           {title}
         </h3>
         {actions}
@@ -404,34 +415,34 @@ export function Section({
 export type Tone = 'neutral' | 'safe' | 'warn' | 'danger' | 'accent';
 
 const TONE_BADGE: Record<Tone, string> = {
-  neutral: 'border-zinc-700 bg-zinc-800 text-zinc-300',
-  safe: 'border-emerald-700/70 bg-emerald-950 text-emerald-300',
-  warn: 'border-amber-700/70 bg-amber-950 text-amber-300',
-  danger: 'border-red-700/70 bg-red-950 text-red-300',
-  accent: 'border-cyan-700/70 bg-cyan-950 text-cyan-300',
+  neutral: 'border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)]',
+  safe: 'border-[var(--status-safe-border)] bg-[var(--status-safe-bg)] text-[var(--status-safe)]',
+  warn: 'border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] text-[var(--status-warn)]',
+  danger: 'border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger)]',
+  accent: 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-soft-ink)]',
 };
 
 export const TONE_FILL: Record<Tone, string> = {
-  neutral: 'bg-zinc-400',
-  safe: 'bg-emerald-400',
-  warn: 'bg-amber-400',
-  danger: 'bg-red-500',
-  accent: 'bg-cyan-400',
+  neutral: 'bg-[var(--ink-muted)]',
+  safe: 'bg-[var(--status-safe)]',
+  warn: 'bg-[var(--status-warn)]',
+  danger: 'bg-[var(--status-danger)]',
+  accent: 'bg-[var(--accent-primary)]',
 };
 
 export const TONE_TEXT: Record<Tone, string> = {
-  neutral: 'text-zinc-300',
-  safe: 'text-emerald-300',
-  warn: 'text-amber-300',
-  danger: 'text-red-300',
-  accent: 'text-cyan-300',
+  neutral: 'text-[var(--ink-secondary)]',
+  safe: 'text-[var(--status-safe)]',
+  warn: 'text-[var(--status-warn)]',
+  danger: 'text-[var(--status-danger)]',
+  accent: 'text-[var(--accent-primary)]',
 };
 
 export function Badge({ tone = 'neutral', children, className, testId }: { tone?: Tone; children: ReactNode; className?: string; testId?: string }) {
   return (
     <span
       data-testid={testId}
-      className={cx('inline-flex h-5 items-center gap-1 border px-1.5 text-[10px] font-semibold uppercase tracking-wider', TONE_BADGE[tone], className)}
+      className={cx('inline-flex h-5 items-center gap-1 border px-1.5 text-[10.5px] font-semibold', TONE_BADGE[tone], className)}
     >
       {children}
     </span>
@@ -447,16 +458,16 @@ export function Meter({ pct, tone, label, className }: { pct: number; tone: Tone
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(clamped)}
-      className={cx('relative h-1.5 w-full bg-zinc-800', className)}
+      className={cx('relative h-2 w-full bg-[var(--surface-subtle)]', className)}
     >
-      <div className={cx('absolute inset-y-0 left-0', TONE_FILL[tone])} style={{ width: `${clamped}%` }} />
-      <div aria-hidden className="absolute inset-y-0 left-[90%] w-px bg-zinc-500/60" />
+      <div className={cx('absolute inset-y-0 left-0 transition-[width] duration-150', TONE_FILL[tone])} style={{ width: `${clamped}%` }} />
+      <div aria-hidden className="absolute inset-y-0 left-[90%] w-px bg-[var(--border-strong)]" />
     </div>
   );
 }
 
 // ---------------------------------------------------------------------------
-// Tabs (WAI-ARIA tabs pattern with roving arrow-key focus)
+// Tabs (WAI-ARIA roving tabindex)
 // ---------------------------------------------------------------------------
 
 export interface TabSpec<T extends string> {
@@ -499,7 +510,7 @@ export function TabList<T extends string>({
     }
   };
   return (
-    <div role="tablist" aria-label={ariaLabel} onKeyDown={onKeyDown} className={cx('flex border-b border-zinc-800', className)}>
+    <div role="tablist" aria-label={ariaLabel} onKeyDown={onKeyDown} className={cx('flex border-b border-[var(--border-subtle)] bg-[var(--surface-panel)]', className)}>
       {tabs.map((t, i) => {
         const active = t.value === value;
         return (
@@ -517,13 +528,13 @@ export function TabList<T extends string>({
             data-testid={t.testId}
             onClick={() => onChange(t.value)}
             className={cx(
-              'relative flex h-9 flex-1 items-center justify-center gap-1.5 text-xs font-medium transition-colors',
-              active ? 'text-white' : 'text-zinc-400 hover:text-zinc-200',
+              'relative flex h-10 flex-1 items-center justify-center gap-1.5 text-xs font-medium transition-colors',
+              active ? 'bg-[var(--surface-card)] text-[var(--ink-primary)] font-semibold' : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]',
             )}
           >
             {t.icon}
             {t.label}
-            {active ? <span aria-hidden className="absolute inset-x-2 bottom-[-1px] h-[2px] bg-cyan-400" /> : null}
+            {active ? <span aria-hidden className="absolute inset-x-0 bottom-0 h-[2px] bg-[var(--accent-primary)]" /> : null}
           </button>
         );
       })}
@@ -571,6 +582,7 @@ export function Modal({
   const descId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
+  const themeMode = usePlannerStore((s) => s.themeMode);
   onCloseRef.current = onClose;
 
   useEffect(() => {
@@ -614,8 +626,8 @@ export function Modal({
   const width = { sm: 'max-w-md', md: 'max-w-xl', lg: 'max-w-3xl', xl: 'max-w-5xl' }[size];
 
   return createPortal(
-    <div className="lc-studio fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
-      <div aria-hidden className="absolute inset-0 bg-zinc-950/75 backdrop-blur-[2px]" onClick={onClose} />
+    <div data-theme={themeMode} className="lc-studio fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
+      <div aria-hidden className="absolute inset-0 bg-slate-950/55 backdrop-blur-[2px]" onClick={onClose} />
       <div
         ref={panelRef}
         role="dialog"
@@ -624,24 +636,25 @@ export function Modal({
         aria-describedby={description ? descId : undefined}
         tabIndex={-1}
         data-testid={testId}
-        className={cx('lc-pop relative flex max-h-[92dvh] w-full flex-col border border-zinc-700 bg-zinc-900 text-zinc-200 shadow-2xl shadow-black/60', width)}
+        style={{ boxShadow: 'var(--shadow-modal)' }}
+        className={cx('lc-pop relative flex max-h-[92dvh] w-full flex-col border border-[var(--border-strong)] bg-[var(--surface-card)] text-[var(--ink-primary)]', width)}
       >
-        <header className="flex items-start justify-between gap-3 border-b border-zinc-800 px-4 py-3">
+        <header className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--surface-panel)] px-5 py-3.5">
           <div className="min-w-0">
-            <h2 id={titleId} className="flex items-center gap-2 text-sm font-semibold text-white">
+            <h2 id={titleId} className="font-display flex items-center gap-2 text-base font-semibold text-[var(--ink-primary)]">
               {icon}
               {title}
             </h2>
             {description ? (
-              <p id={descId} className="mt-0.5 text-xs text-zinc-400">
+              <p id={descId} className="mt-0.5 text-xs text-[var(--ink-secondary)]">
                 {description}
               </p>
             ) : null}
           </div>
           <IconButton label="Close dialog" icon={<X size={15} />} variant="ghost" onClick={onClose} testId={testId ? `${testId}-close` : undefined} />
         </header>
-        <div className="lc-scroll min-h-0 flex-1 overflow-y-auto px-4 py-4">{children}</div>
-        {footer ? <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-zinc-800 px-4 py-3">{footer}</footer> : null}
+        <div className="lc-scroll min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
+        {footer ? <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--border-subtle)] bg-[var(--surface-panel)] px-5 py-3">{footer}</footer> : null}
       </div>
     </div>,
     document.body,
@@ -649,15 +662,12 @@ export function Modal({
 }
 
 export function Notice({ tone, icon, children, action, testId }: { tone: Tone; icon?: ReactNode; children: ReactNode; action?: ReactNode; testId?: string }) {
-  const border: Record<Tone, string> = {
-    neutral: 'border-zinc-700 bg-zinc-900',
-    safe: 'border-emerald-800 bg-emerald-950/50',
-    warn: 'border-amber-800 bg-amber-950/40',
-    danger: 'border-red-800 bg-red-950/40',
-    accent: 'border-cyan-800 bg-cyan-950/40',
-  };
   return (
-    <div role={tone === 'danger' || tone === 'warn' ? 'alert' : 'status'} data-testid={testId} className={cx('flex items-start gap-2 border px-2.5 py-2 text-xs', border[tone], TONE_TEXT[tone])}>
+    <div
+      role={tone === 'danger' || tone === 'warn' ? 'alert' : 'status'}
+      data-testid={testId}
+      className={cx('flex items-start gap-2 border px-3 py-2 text-xs', TONE_BADGE[tone])}
+    >
       {icon ? <span className="mt-px shrink-0">{icon}</span> : null}
       <div className="min-w-0 flex-1 leading-snug">{children}</div>
       {action ? <div className="shrink-0">{action}</div> : null}

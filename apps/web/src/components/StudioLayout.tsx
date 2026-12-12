@@ -1,5 +1,6 @@
 import { Activity, Boxes, CircleCheck, LoaderCircle, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Settings2, TriangleExclamationPoint, Truck, X } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { usePlannerStore } from '../store/usePlannerStore';
 import { BestVehicleModal } from './BestVehicleModal';
 import { BulkImportModal } from './BulkImportModal';
 import { CargoPanel } from './CargoPanel';
@@ -28,11 +29,23 @@ const LEFT_TABS: ReadonlyArray<{ value: LeftTab; label: string; icon: ReactNode 
 
 function CollapsedRail({ side, label, icons, onExpand, testId }: { side: 'left' | 'right'; label: string; icons: ReactNode; onExpand: () => void; testId: string }) {
   return (
-    <div className={cx('hidden w-11 shrink-0 flex-col items-center gap-1 bg-zinc-950 py-2 lg:flex', side === 'left' ? 'border-r border-zinc-800' : 'border-l border-zinc-800')}>
-      <button type="button" data-testid={testId} aria-label={`Expand ${label}`} title={`Expand ${label}`} onClick={onExpand} className="flex h-8 w-8 items-center justify-center text-zinc-400 hover:bg-zinc-800 hover:text-white">
+    <div
+      className={cx(
+        'hidden w-12 shrink-0 flex-col items-center gap-1.5 bg-[var(--surface-panel)] py-2 lg:flex',
+        side === 'left' ? 'border-r border-[var(--border-subtle)]' : 'border-l border-[var(--border-subtle)]',
+      )}
+    >
+      <button
+        type="button"
+        data-testid={testId}
+        aria-label={`Expand ${label}`}
+        title={`Expand ${label}`}
+        onClick={onExpand}
+        className="flex h-9 w-9 items-center justify-center text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink-primary)]"
+      >
         {side === 'left' ? <PanelLeftOpen size={16} aria-hidden /> : <PanelRightOpen size={16} aria-hidden />}
       </button>
-      <span aria-hidden className="my-1 h-px w-6 bg-zinc-800" />
+      <span aria-hidden className="my-0.5 h-px w-6 bg-[var(--border-subtle)]" />
       {icons}
     </div>
   );
@@ -58,7 +71,10 @@ function LeftDock() {
               setLeftTab(t.value);
               setLeftDockOpen(true);
             }}
-            className={cx('flex h-8 w-8 items-center justify-center hover:bg-zinc-800', leftTab === t.value ? 'text-cyan-300' : 'text-zinc-500 hover:text-white')}
+            className={cx(
+              'flex h-9 w-9 items-center justify-center hover:bg-[var(--surface-subtle)]',
+              leftTab === t.value ? 'text-[var(--accent-primary)]' : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]',
+            )}
           >
             {t.icon}
           </button>
@@ -68,7 +84,11 @@ function LeftDock() {
   }
 
   return (
-    <aside aria-label="Plan inputs" data-testid="left-dock" className="flex shrink-0 flex-col border-zinc-800 bg-zinc-950 max-lg:border-t lg:w-[320px] lg:border-r xl:w-[360px]">
+    <aside
+      aria-label="Plan inputs"
+      data-testid="left-dock"
+      className="flex shrink-0 flex-col border-[var(--border-subtle)] bg-[var(--surface-panel)] max-lg:border-t lg:w-[324px] lg:border-r xl:w-[356px]"
+    >
       <div className="flex items-stretch">
         <TabList
           idBase="lc-left"
@@ -78,7 +98,14 @@ function LeftDock() {
           className="flex-1"
           tabs={LEFT_TABS.map((t) => ({ ...t, testId: `tab-${t.value}` }))}
         />
-        <button type="button" data-testid="left-dock-collapse" aria-label="Collapse left dock" title="Collapse panel" onClick={() => setLeftDockOpen(false)} className="hidden w-9 items-center justify-center border-b border-l border-zinc-800 text-zinc-500 hover:text-white lg:flex">
+        <button
+          type="button"
+          data-testid="left-dock-collapse"
+          aria-label="Collapse left dock"
+          title="Collapse panel for wider 3D view"
+          onClick={() => setLeftDockOpen(false)}
+          className="hidden w-10 items-center justify-center border-b border-l border-[var(--border-subtle)] text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink-primary)] lg:flex"
+        >
           <PanelLeftClose size={15} aria-hidden />
         </button>
       </div>
@@ -98,17 +125,28 @@ function RightRail() {
         label="telemetry rail"
         testId="right-rail-expand"
         onExpand={() => setRightRailOpen(true)}
-        icons={<Activity size={15} className="mt-1 text-zinc-500" aria-hidden />}
+        icons={<Activity size={15} className="mt-1 text-[var(--accent-primary)]" aria-hidden />}
       />
     );
   }
   return (
-    <aside aria-label="Telemetry and recommendations" data-testid="telemetry-rail" className="flex shrink-0 flex-col border-zinc-800 bg-zinc-950 max-lg:border-t lg:w-[290px] lg:border-l xl:w-[310px]">
-      <div className="flex h-9 items-center justify-between border-b border-zinc-800 pl-3">
-        <h2 className="flex items-center gap-1.5 text-xs font-medium text-zinc-200">
-          <Activity size={13} className="text-cyan-300" aria-hidden /> Telemetry
+    <aside
+      aria-label="Telemetry and recommendations"
+      data-testid="telemetry-rail"
+      className="flex shrink-0 flex-col border-[var(--border-subtle)] bg-[var(--surface-panel)] max-lg:border-t lg:w-[296px] lg:border-l xl:w-[318px]"
+    >
+      <div className="flex h-10 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--surface-card)] pl-3.5">
+        <h2 className="font-display flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-primary)]">
+          <Activity size={13} className="text-[var(--accent-primary)]" aria-hidden /> Telemetry &amp; Loads
         </h2>
-        <button type="button" data-testid="right-rail-collapse" aria-label="Collapse telemetry rail" title="Collapse panel" onClick={() => setRightRailOpen(false)} className="hidden h-full w-9 items-center justify-center border-l border-zinc-800 text-zinc-500 hover:text-white lg:flex">
+        <button
+          type="button"
+          data-testid="right-rail-collapse"
+          aria-label="Collapse telemetry rail"
+          title="Collapse panel for wider 3D view"
+          onClick={() => setRightRailOpen(false)}
+          className="hidden h-full w-10 items-center justify-center border-l border-[var(--border-subtle)] text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink-primary)] lg:flex"
+        >
           <PanelRightClose size={15} aria-hidden />
         </button>
       </div>
@@ -126,13 +164,13 @@ function CheckoutClaimBanner() {
 
   const tone =
     claim.status === 'claimed'
-      ? 'border-emerald-800 bg-emerald-950/70 text-emerald-200'
+      ? 'border-[var(--status-safe-border)] bg-[var(--status-safe-bg)] text-[var(--status-safe)]'
       : claim.status === 'failed'
-        ? 'border-amber-800 bg-amber-950/60 text-amber-200'
-        : 'border-cyan-900 bg-cyan-950/50 text-cyan-200';
+        ? 'border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] text-[var(--status-warn)]'
+        : 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-soft-ink)]';
 
   return (
-    <div role={claim.status === 'failed' ? 'alert' : 'status'} data-testid="checkout-claim-banner" data-status={claim.status} className={cx('flex min-h-9 shrink-0 flex-wrap items-center gap-2 border-b px-3 py-1.5 text-xs', tone)}>
+    <div role={claim.status === 'failed' ? 'alert' : 'status'} data-testid="checkout-claim-banner" data-status={claim.status} className={cx('flex min-h-9 shrink-0 flex-wrap items-center gap-2 border-b px-3.5 py-1.5 text-xs', tone)}>
       {claim.status === 'claiming' ? (
         <>
           <LoaderCircle size={13} className="animate-spin" aria-hidden />
@@ -146,7 +184,7 @@ function CheckoutClaimBanner() {
             {claim.licenseKey ? (
               <>
                 {' '}
-                Save your license key: <span className="lc-num select-all font-semibold text-white" data-testid="claimed-license-key">{claim.licenseKey}</span>
+                Save your license key: <span className="lc-num select-all font-semibold" data-testid="claimed-license-key">{claim.licenseKey}</span>
               </>
             ) : null}
           </span>
@@ -155,13 +193,13 @@ function CheckoutClaimBanner() {
         <>
           <TriangleExclamationPoint size={13} aria-hidden />
           <span>{claim.error}</span>
-          <button type="button" onClick={() => openModal('upgrade')} className="underline underline-offset-2 hover:text-white">
+          <button type="button" onClick={() => openModal('upgrade')} className="underline underline-offset-2">
             Enter license key
           </button>
         </>
       )}
       {claim.status !== 'claiming' ? (
-        <button type="button" aria-label="Dismiss" onClick={claim.dismiss} className="ml-auto flex h-6 w-6 items-center justify-center opacity-70 hover:opacity-100">
+        <button type="button" aria-label="Dismiss" onClick={claim.dismiss} className="ml-auto flex h-7 w-7 items-center justify-center opacity-75 hover:opacity-100">
           <X size={13} aria-hidden />
         </button>
       ) : null}
@@ -171,8 +209,13 @@ function CheckoutClaimBanner() {
 
 function StudioShell() {
   const { activeModal, closeModal } = useStudio();
+  const themeMode = usePlannerStore((s) => s.themeMode);
   return (
-    <div className="lc-studio flex min-h-dvh flex-col bg-zinc-950 text-zinc-200 lg:h-dvh lg:overflow-hidden" data-testid="studio-layout">
+    <div
+      data-theme={themeMode}
+      className="lc-studio flex min-h-dvh flex-col bg-[var(--bay-bg)] text-[var(--ink-primary)] lg:h-dvh lg:overflow-hidden"
+      data-testid="studio-layout"
+    >
       <TopBar />
       <WelcomeStrip />
       <CheckoutClaimBanner />
@@ -180,7 +223,7 @@ function StudioShell() {
         <LeftDock />
         <main
           aria-label="3D load plan viewport"
-          className="lc-blueprint relative order-first h-[62dvh] min-h-[380px] min-w-0 overflow-hidden lg:order-none lg:h-auto lg:min-h-0 lg:flex-1"
+          className="lc-blueprint relative order-first h-[62svh] min-h-[380px] min-w-0 overflow-hidden lg:order-none lg:h-auto lg:min-h-0 lg:flex-1"
         >
           <ViewportCanvas />
           <ViewportHUD />
@@ -198,7 +241,7 @@ function StudioShell() {
   );
 }
 
-/** Full-viewport 3-pane studio: TopBar + left input dock + 3D viewport + telemetry rail + all modals. */
+/** Full-viewport 3-pane studio: TopBar + left input dock + sunlit 3D truck viewport + telemetry rail + modals. */
 export function StudioLayout() {
   return (
     <StudioProvider>

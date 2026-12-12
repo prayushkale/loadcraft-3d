@@ -1,84 +1,211 @@
-/* LoadCraft 3D studio chrome — global bits that are awkward as utility classes. */
+/* LoadCraft 3D — Daylight Bay & Night Shift Semantic Design Tokens (DESIGN.md) */
+
+:root {
+  --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Daylight Bay (default) */
+  --bay-bg: #eceef0;
+  --surface-panel: #f8f9fa;
+  --surface-card: #ffffff;
+  --surface-subtle: #e4e8ec;
+  --surface-hud: rgba(255, 255, 255, 0.92);
+
+  --border-subtle: #cfd6dd;
+  --border-strong: #94a3b8;
+
+  --ink-primary: #11161c;
+  --ink-secondary: #475467;
+  --ink-muted: #5b6878;
+
+  --accent-primary: #c8430c;
+  --accent-hover: #a63608;
+  --accent-ink: #ffffff;
+  --accent-soft: #fff3ed;
+  --accent-soft-ink: #9a3412;
+  --accent-border: #ea580c;
+
+  --status-safe: #047857;
+  --status-safe-bg: #ecfdf5;
+  --status-safe-border: #6ee7b7;
+
+  --status-warn: #b45309;
+  --status-warn-bg: #fffbeb;
+  --status-warn-border: #fcd34d;
+
+  --status-danger: #dc2626;
+  --status-danger-bg: #fef2f2;
+  --status-danger-border: #fca5a5;
+
+  --shadow-hud: 0 4px 16px -4px rgba(17, 22, 28, 0.12), 0 1px 3px rgba(17, 22, 28, 0.08);
+  --shadow-modal: 0 24px 48px -12px rgba(17, 22, 28, 0.24);
+
+  /* Semantic aliases for modals & editorial pages */
+  --lc-bg-canvas: var(--bay-bg);
+  --lc-bg-bay: var(--bay-bg);
+  --lc-bg-panel: var(--surface-panel);
+  --lc-bg-elevated: var(--surface-card);
+  --lc-bg-subtle: var(--surface-subtle);
+  --lc-border: var(--border-subtle);
+  --lc-border-strong: var(--border-strong);
+  --lc-ink-primary: var(--ink-primary);
+  --lc-ink-secondary: var(--ink-secondary);
+  --lc-ink-muted: var(--ink-muted);
+  --lc-accent: var(--accent-primary);
+  --lc-accent-soft: var(--accent-soft);
+  --lc-accent-ink: var(--accent-soft-ink);
+  --lc-safe: var(--status-safe);
+  --lc-safe-soft: var(--status-safe-bg);
+  --lc-warn: var(--status-warn);
+  --lc-warn-soft: var(--status-warn-bg);
+  --lc-danger: var(--status-danger);
+  --lc-danger-soft: var(--status-danger-bg);
+}
+
+[data-theme='night'] {
+  color-scheme: dark;
+  --bay-bg: #10151c;
+  --surface-panel: #151b23;
+  --surface-card: #1c232e;
+  --surface-subtle: #242d3a;
+  --surface-hud: rgba(21, 27, 35, 0.92);
+
+  --border-subtle: #2e3846;
+  --border-strong: #475569;
+
+  --ink-primary: #f1f5f9;
+  --ink-secondary: #b0bccb;
+  --ink-muted: #8b99ab;
+
+  --accent-primary: #f97316;
+  --accent-hover: #fb923c;
+  --accent-ink: #11161c;
+  --accent-soft: rgba(249, 115, 22, 0.16);
+  --accent-soft-ink: #fdba74;
+  --accent-border: #f97316;
+
+  --status-safe: #34d399;
+  --status-safe-bg: rgba(16, 185, 129, 0.14);
+  --status-safe-border: rgba(52, 211, 153, 0.45);
+
+  --status-warn: #fbbf24;
+  --status-warn-bg: rgba(245, 158, 11, 0.14);
+  --status-warn-border: rgba(251, 191, 36, 0.45);
+
+  --status-danger: #f87171;
+  --status-danger-bg: rgba(239, 68, 68, 0.16);
+  --status-danger-border: rgba(248, 113, 113, 0.5);
+
+  --shadow-hud: 0 6px 20px -4px rgba(0, 0, 0, 0.45);
+  --shadow-modal: 0 24px 56px -12px rgba(0, 0, 0, 0.7);
+
+  /* Re-bind aliases inside night scope so nested trees resolve dark tokens */
+  --lc-bg-canvas: var(--bay-bg);
+  --lc-bg-bay: var(--bay-bg);
+  --lc-bg-panel: var(--surface-panel);
+  --lc-bg-elevated: var(--surface-card);
+  --lc-bg-subtle: var(--surface-subtle);
+  --lc-border: var(--border-subtle);
+  --lc-border-strong: var(--border-strong);
+  --lc-ink-primary: var(--ink-primary);
+  --lc-ink-secondary: var(--ink-secondary);
+  --lc-ink-muted: var(--ink-muted);
+  --lc-accent: var(--accent-primary);
+  --lc-accent-soft: var(--accent-soft);
+  --lc-accent-ink: var(--accent-soft-ink);
+  --lc-safe: var(--status-safe);
+  --lc-safe-soft: var(--status-safe-bg);
+  --lc-warn: var(--status-warn);
+  --lc-warn-soft: var(--status-warn-bg);
+  --lc-danger: var(--status-danger);
+  --lc-danger-soft: var(--status-danger-bg);
+}
 
 .lc-studio {
-  color-scheme: dark;
-  font-feature-settings: 'cv11', 'ss01';
+  font-family: var(--font-sans);
+  background-color: var(--bay-bg);
+  color: var(--ink-primary);
   -webkit-font-smoothing: antialiased;
 }
 
+.font-display {
+  font-family: var(--font-display);
+}
+
 .lc-num {
-  font-family: ui-monospace, 'SFMono-Regular', 'JetBrains Mono', Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums slashed-zero;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 
 .lc-studio :focus-visible {
-  outline: 2px solid #22d3ee;
-  outline-offset: 1px;
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
 }
 
 .lc-scroll {
   scrollbar-width: thin;
-  scrollbar-color: #3f3f46 transparent;
+  scrollbar-color: var(--border-strong) transparent;
 }
 .lc-scroll::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 .lc-scroll::-webkit-scrollbar-thumb {
-  background: #3f3f46;
+  background: var(--border-strong);
   border-radius: 0;
 }
 
-/* Range slider: thin rail, square thumb */
+/* Range slider: architectural hairline rail + sharp signal-orange thumb */
 .lc-range {
   -webkit-appearance: none;
   appearance: none;
-  height: 18px;
+  height: 20px;
   background: transparent;
   cursor: pointer;
 }
 .lc-range::-webkit-slider-runnable-track {
-  height: 3px;
+  height: 4px;
   background: linear-gradient(
     to right,
-    #22d3ee 0%,
-    #22d3ee var(--lc-fill, 0%),
-    #3f3f46 var(--lc-fill, 0%),
-    #3f3f46 100%
+    var(--accent-primary) 0%,
+    var(--accent-primary) var(--lc-fill, 0%),
+    var(--border-subtle) var(--lc-fill, 0%),
+    var(--border-subtle) 100%
   );
 }
 .lc-range::-moz-range-track {
-  height: 3px;
-  background: #3f3f46;
+  height: 4px;
+  background: var(--border-subtle);
 }
 .lc-range::-moz-range-progress {
-  height: 3px;
-  background: #22d3ee;
+  height: 4px;
+  background: var(--accent-primary);
 }
 .lc-range::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 12px;
-  height: 12px;
-  margin-top: -4.5px;
-  background: #ecfeff;
-  border: 2px solid #0e7490;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  background: var(--surface-card);
+  border: 2px solid var(--accent-primary);
 }
 .lc-range::-moz-range-thumb {
-  width: 10px;
-  height: 10px;
+  width: 12px;
+  height: 12px;
   border-radius: 0;
-  background: #ecfeff;
-  border: 2px solid #0e7490;
+  background: var(--surface-card);
+  border: 2px solid var(--accent-primary);
 }
 
-/* Blueprint grid behind empty / fallback viewport states */
+/* Architectural concrete drafting grid behind loading / fallback viewport */
 .lc-blueprint {
-  background-color: #0b1220;
+  background-color: var(--bay-bg);
   background-image:
-    linear-gradient(rgba(34, 211, 238, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(34, 211, 238, 0.06) 1px, transparent 1px);
-  background-size: 24px 24px;
+    linear-gradient(rgba(71, 84, 103, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(71, 84, 103, 0.08) 1px, transparent 1px);
+  background-size: 28px 28px;
 }
 
 @keyframes lc-fade-in {
@@ -91,12 +218,22 @@
     transform: none;
   }
 }
+
 .lc-pop {
-  animation: lc-fade-in 140ms ease-out;
+  animation: lc-fade-in 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .lc-pop {
     animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .lc-studio,
+  .lc-studio button,
+  .lc-studio input,
+  .lc-studio select {
+    border-color: ButtonText;
   }
 }
